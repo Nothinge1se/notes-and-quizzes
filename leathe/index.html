@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lathe &amp; Thread Cutting Master — Complete Notes &amp; 300-Question Quiz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Merriweather -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        azure: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #0284c7;
+        }
+        .lathe-pattern {
+            background-color: #0f172a;
+            background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+        .pdf-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            letter-spacing: 0.02em;
+        }
+        .highlight-pill {
+            background: linear-gradient(120deg, #fef08a 0%, #fde047 100%);
+            color: #422006;
+            padding: 0.05rem 0.35rem;
+            border-radius: 0.25rem;
+            font-weight: 700;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-200 selection:text-slate-950 overflow-x-hidden">
+
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="lathe-pattern text-white shadow-xl sticky top-0 z-50 border-b-4 border-sky-500">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-slate-950 flex items-center justify-center shadow-md font-black text-xl shrink-0">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-white">Lathe &amp; Thread Cutting Master</h1>
+                            <span class="text-[11px] bg-sky-500/20 border border-sky-400/40 text-sky-300 px-2 py-0.5 rounded-full font-semibold">Sep 2026</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-300">Prepared by Dr. Sumanta Banerjee &bull; azureblu &bull; HITK 2026</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Mode Switcher Tabs -->
+            <div class="flex items-center bg-slate-950/90 p-1.5 rounded-xl border border-slate-700 w-full md:w-auto justify-center">
+                <button id="tab-btn-notes" onclick="switchTab('notes')" class="flex-1 md:flex-initial justify-center px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-sky-500 text-slate-950 shadow-md">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Study Notes &amp; Diagrams</span>
+                </button>
+                <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="flex-1 md:flex-initial justify-center px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>Quiz (300 MCQs)</span>
+                    <span id="header-score-pill" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-800 text-sky-300 border border-slate-600">0/300</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: COMPLETE STUDY NOTES (NOTES 1 & 2 + CUSTOM SVG DIAGRAMS)       -->
+    <!-- ===================================================================== -->
+    <main id="view-notes" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- Sticky Quick Section Jumper Bar -->
+        <div class="bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-3 mb-6 shadow-sm sticky top-[106px] md:top-[72px] z-30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold">
+                <span class="text-slate-500 px-1.5 py-1 uppercase tracking-wider"><i class="fa-solid fa-compass mr-1 text-sky-600"></i>Sections:</span>
+                <a href="#sec-1" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">1. Kinematics &amp; MRR</a>
+                <a href="#sec-2" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">2. Lathe Parts &amp; Specs</a>
+                <a href="#sec-3" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">3. Operations</a>
+                <a href="#sec-4" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">4. ASA Tool &amp; Tapers</a>
+                <a href="#sec-5" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">5. Chucks, Chips &amp; Fluids</a>
+                <a href="#sec-6" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">6. Thread Basics &amp; Gears</a>
+                <a href="#sec-7" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">7. 9 Thread Forms</a>
+                <a href="#sec-8" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 text-slate-800 transition">8. Procedure &amp; Gauges</a>
+            </div>
+            <button onclick="switchTab('quiz')" class="text-xs font-bold bg-slate-900 hover:bg-slate-950 text-sky-400 px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ml-auto shadow-sm">
+                <span>Practice 300 MCQs</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Hero Banner -->
+        <div class="bg-gradient-to-r from-slate-950 via-azure-900 to-slate-950 text-white rounded-2xl p-6 md:p-8 mb-8 shadow-lg border border-slate-800 relative overflow-hidden">
+            <div class="relative z-10 max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/30 text-sky-300 text-xs font-bold mb-3">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>COMBINED TUTORIAL NOTES (1) &amp; (2) &bull; SCHEMATICS + CALCULATORS</span>
+                </div>
+                <h2 class="text-2xl md:text-4xl font-extrabold font-serif mb-2 leading-tight">Engine Lathe Machining &amp; Precision Thread Cutting</h2>
+                <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                    Complete coverage of Dr. Sumanta Banerjee's September 2026 Lathe Tutorial Notes (1) and (2): machining kinematics, MRR, all 8 lathe components, 6 specifications, ASA tool geometry, taper turning, chip physics, cutting fluids, machinability, change-gear formulas, 9 standard thread forms, 11-step threading procedure, and GO/NO-GO gauge inspection.
+                </p>
+            </div>
+            <i class="fa-solid fa-gears absolute -right-6 -bottom-6 text-[150px] text-sky-400/10 pointer-events-none"></i>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- SECTION 1: BASICS OF MACHINING & KINEMATICS       -->
+        <!-- ================================================= -->
+        <section id="sec-1" class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 md:p-8 mb-8 scroll-mt-40">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center font-black text-lg">1</span>
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-extrabold text-slate-900">1. Basics of Machining, Kinematics &amp; MRR</h3>
+                        <p class="text-xs text-slate-500">Subtractive manufacturing conditions, Cutting Speed (V), Feed (f), Depth of Cut (d), and MRR</p>
+                    </div>
+                </div>
+                <span class="pdf-badge"><i class="fa-regular fa-file-lines"></i> Note (1) &bull; Pages 2–3</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-sky-50/80 border-l-4 border-sky-600 p-4 rounded-r-xl text-xs sm:text-sm text-slate-900 leading-relaxed">
+                        <p class="mb-2">
+                            <strong>Machining Definition:</strong> A <span class="highlight-pill">subtractive manufacturing process</span> where controlled relative motion between a cutting tool and workpiece removes unwanted material in the form of <strong>chips</strong> to achieve desired geometry, dimensions, and surface finish.
+                        </p>
+                        <p>
+                            <strong>3 Essential Conditions:</strong> (1) <strong>Relative motion</strong> (workpiece rotates, tool moves linearly), (2) <strong>Cutting tool harder than workpiece</strong> (e.g., HSS, Carbide, Ceramics), and (3) <strong>Proper contact area &amp; sufficient force</strong> to induce <strong>plastic deformation and shear</strong>.
+                        </p>
+                    </div>
+
+                    <!-- Kinematics Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1">1. Primary Motion &amp; Cutting Speed (V)</div>
+                            <p class="text-slate-700 leading-relaxed">
+                                Rotation of workpiece is the main power source. <strong>V = (&pi; &times; D &times; N) / 1000</strong> (m/min), where <em>D</em> = initial diameter (mm) and <em>N</em> = spindle RPM. Vary <em>N</em> to hold recommended <em>V</em> constant across materials/diameters.
+                            </p>
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1">2. Feed Motion &amp; Feed (f) [mm/rev]</div>
+                            <p class="text-slate-700 leading-relaxed">
+                                Linear tool motion parallel to workpiece axis per revolution. Directly influences <strong>surface roughness</strong>: larger <em>f</em> &rarr; rougher wavy surface; smaller <em>f</em> &rarr; finer surface finish.
+                            </p>
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1">3. Depth of Cut (d) [mm]</div>
+                            <p class="text-slate-700 leading-relaxed">
+                                Radial thickness removed in one pass: <strong>d = (D<sub>1</sub> &minus; D<sub>2</sub>) / 2</strong>. Divided by 2 because turning cuts on both sides of the diameter.
+                            </p>
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1">4. Material Removal Rate (MRR)</div>
+                            <p class="text-slate-700 leading-relaxed">
+                                <strong>MRR = V &times; f &times; d</strong> (cm&sup3;/min) or <strong>&pi; &times; D<sub>avg</sub> &times; f &times; d &times; N</strong> (mm&sup3;/min). Limited by: (1) <strong>setup rigidity</strong> (prevents chatter), (2) <strong>motor HP</strong>, and (3) <strong>max tool temperature</strong>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Lathe Kinematics & MRR Calculator -->
+                <div class="lg:col-span-5 bg-slate-950 text-white rounded-2xl p-5 border border-slate-800 shadow-inner">
+                    <div class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calculator"></i>
+                        Interactive Lathe Kinematics &amp; MRR Calculator
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 text-xs mb-4">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Initial Dia D<sub>1</sub> (mm)</label>
+                            <input id="lathe-d1" type="number" value="50" oninput="calcLatheKinematics()" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Final Dia D<sub>2</sub> (mm)</label>
+                            <input id="lathe-d2" type="number" value="46" oninput="calcLatheKinematics()" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Spindle Speed N (RPM)</label>
+                            <input id="lathe-n" type="number" value="400" oninput="calcLatheKinematics()" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Feed f (mm/rev)</label>
+                            <input id="lathe-f" type="number" step="0.05" value="0.25" oninput="calcLatheKinematics()" class="w-full p-2 rounded-lg bg-slate-900 border border-slate-700 text-white font-bold">
+                        </div>
+                    </div>
+                    <div id="lathe-kin-out" class="bg-slate-900 border border-sky-500/40 rounded-xl p-3.5 font-mono text-xs space-y-1.5 text-sky-300">
+                        <div>Cutting Speed V = 62.83 m/min</div>
+                        <div>Depth of Cut d = 2.00 mm</div>
+                        <div class="text-amber-300 font-bold">MRR = 31.42 cm&sup3;/min (31,416 mm&sup3;/min)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- SECTION 2: LATHE COMPONENTS & SPECIFICATIONS      -->
+        <!-- ================================================= -->
+        <section id="sec-2" class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 md:p-8 mb-8 scroll-mt-40">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center font-black text-lg">2</span>
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-extrabold text-slate-900">2. Engine Lathe Components (Table 1) &amp; Specifications (Table 2)</h3>
+                        <p class="text-xs text-slate-500">"Mother of all machine tools" — 8 structural assemblies &amp; 6 machine selection specs</p>
+                    </div>
+                </div>
+                <span class="pdf-badge"><i class="fa-regular fa-file-lines"></i> Note (1) &bull; Pages 3, 8–9</span>
+            </div>
+
+            <!-- Labeled Schematic SVG of Engine Lathe -->
+            <div class="bg-slate-950 text-white rounded-2xl p-5 mb-6 border border-slate-800 shadow-inner">
+                <div class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-3 text-center">
+                    Labeled Schematic: Engine Lathe Assemblies &amp; Swing Geometry
+                </div>
+                <svg viewBox="0 0 740 230" class="w-full h-auto">
+                    <!-- Bed & Legs -->
+                    <rect x="40" y="145" width="660" height="22" rx="3" fill="#475569" stroke="#94a3b8" stroke-width="1.5"/>
+                    <rect x="65" y="167" width="75" height="45" fill="#1e293b" stroke="#475569"/>
+                    <rect x="600" y="167" width="75" height="45" fill="#1e293b" stroke="#475569"/>
+                    <text x="370" y="160" text-anchor="middle" fill="#f8fafc" font-size="10" font-weight="bold">8. RIGID BED WITH PRECISION-GROUND GUIDEWAYS (WAYS)</text>
+
+                    <!-- Headstock (Left) -->
+                    <rect x="50" y="55" width="135" height="90" rx="6" fill="#0284c7" stroke="#bae6fd" stroke-width="2"/>
+                    <text x="117" y="92" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="bold">1. HEADSTOCK</text>
+                    <text x="117" y="108" text-anchor="middle" fill="#e0f2fe" font-size="8.5">(Spindle &amp; Gearbox)</text>
+
+                    <!-- Chuck & Workpiece -->
+                    <rect x="185" y="72" width="26" height="56" fill="#94a3b8" stroke="#f8fafc"/>
+                    <rect x="211" y=
