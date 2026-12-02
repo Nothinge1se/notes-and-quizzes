@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sheet Metal Master — Complete Tutorial Notes &amp; 150-Question Quiz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Merriweather -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    },
+                    colors: {
+                        sheet: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #0284c7;
+        }
+        .sheet-pattern {
+            background-color: #0f172a;
+            background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+        .pdf-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+            letter-spacing: 0.02em;
+        }
+        .highlight-pill {
+            background: linear-gradient(120deg, #fef08a 0%, #fde047 100%);
+            color: #422006;
+            padding: 0.05rem 0.35rem;
+            border-radius: 0.25rem;
+            font-weight: 700;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade {
+            animation: fadeIn 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-cyan-200 selection:text-slate-950 overflow-x-hidden">
+
+    <!-- TOP NAVIGATION HEADER -->
+    <header class="sheet-pattern text-white shadow-xl sticky top-0 z-50 border-b-4 border-cyan-500">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-3">
+            <!-- Brand Title -->
+            <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 to-teal-500 text-slate-950 flex items-center justify-center shadow-md font-black text-xl shrink-0">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl md:text-2xl font-extrabold tracking-tight text-white">Sheet Metal Master</h1>
+                            <span class="text-[11px] bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 px-2 py-0.5 rounded-full font-semibold">Sep 2026</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-300">Prepared by Dr. Sumanta Banerjee &bull; Complete Notes &amp; 150-MCQ Bank</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Mode Switcher Tabs -->
+            <div class="flex items-center bg-slate-950/90 p-1.5 rounded-xl border border-slate-700 w-full md:w-auto justify-center">
+                <button id="tab-btn-notes" onclick="switchTab('notes')" class="flex-1 md:flex-initial justify-center px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-cyan-500 text-slate-950 shadow-md">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Study Notes &amp; Diagrams</span>
+                </button>
+                <button id="tab-btn-quiz" onclick="switchTab('quiz')" class="flex-1 md:flex-initial justify-center px-3.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/60">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>Quiz (150 MCQs)</span>
+                    <span id="header-score-pill" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-800 text-cyan-300 border border-slate-600">0/150</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: COMPLETE STUDY NOTES (ALL 9 PAGES + CUSTOM SVG DIAGRAMS)       -->
+    <!-- ===================================================================== -->
+    <main id="view-notes" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- Sticky Quick Section Jumper Bar -->
+        <div class="bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-3 mb-6 shadow-sm sticky top-[106px] md:top-[72px] z-30 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold">
+                <span class="text-slate-500 px-1.5 py-1 uppercase tracking-wider"><i class="fa-solid fa-compass mr-1 text-cyan-600"></i>Sections:</span>
+                <a href="#sec-1" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">1. Intro</a>
+                <a href="#sec-2" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">2. Specs &amp; IS</a>
+                <a href="#sec-3" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">3. SWG Scale</a>
+                <a href="#sec-4" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">4. 6 Sheet Types</a>
+                <a href="#sec-5" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">5. Operations</a>
+                <a href="#sec-6" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">6. 17 Key Terms</a>
+                <a href="#sec-7" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-cyan-500 hover:text-slate-950 text-slate-800 transition">7. Summary</a>
+            </div>
+            <button onclick="switchTab('quiz')" class="text-xs font-bold bg-slate-900 hover:bg-slate-950 text-cyan-400 px-3.5 py-1.5 rounded-lg transition flex items-center gap-1.5 ml-auto shadow-sm">
+                <span>Practice 150 MCQs</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- Document Hero Banner -->
+        <div class="bg-gradient-to-r from-slate-950 via-sheet-900 to-slate-950 text-white rounded-2xl p-6 md:p-8 mb-8 shadow-lg border border-slate-800 relative overflow-hidden">
+            <div class="relative z-10 max-w-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-xs font-bold mb-3">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>COMPLETE VERBATIM NOTES &amp; TECHNICAL DIAGRAMS &bull; PAGES 1 TO 9</span>
+                </div>
+                <h2 class="text-2xl md:text-4xl font-extrabold font-serif mb-2 leading-tight">Sheet Metal Practice: Specification, Types, Operations, and Terminology</h2>
+                <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                    Every Indian Standard (IS 1730, IS 513, IS 1079, IS 277, IS 2062), SWG conversion value, sheet metal grade, pressworking operation, springback/spring-go principle, and bend allowance formula from Dr. Sumanta Banerjee's official notes — highlighted and illustrated with custom SVG diagrams.
+                </p>
+            </div>
+            <i class="fa-solid fa-industry absolute -right-6 -bottom-6 text-[150px] text-cyan-400/10 pointer-events-none"></i>
+        </div>
+
+        <!-- ================================================= -->
+        <!-- SECTION 1: INTRODUCTION TO SHEET METAL            -->
+        <!-- ================================================= -->
+        <section id="sec-1" class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 md:p-8 mb-8 scroll-mt-40">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-cyan-400 flex items-center justify-center font-black text-lg">1</span>
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-extrabold text-slate-900">1. Introduction to Sheet Metal</h3>
+                        <p class="text-xs text-slate-500">Thickness classification, commercial advantages, stamping presses &amp; tooling</p>
+                    </div>
+                </div>
+                <span class="pdf-badge"><i class="fa-regular fa-file-lines"></i> PDF Page 1</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-cyan-50/70 border-l-4 border-cyan-600 p-4 rounded-r-xl text-sm text-slate-900 leading-relaxed">
+                        <p class="mb-2.5">
+                            <strong>Definition:</strong> Sheet metal refers to <span class="highlight-pill">thin, flat pieces of metal</span> formed into various shapes through <strong>cutting, bending, and drawing</strong> operations. Sheet metalworking encompasses two broad categories: <strong>cutting</strong> and <strong>forming</strong> operations.
+                        </p>
+                        <p>
+                            <strong>Thickness Rule (Exam High-Yield):</strong> Typical sheet metal thickness ranges from <span class="highlight-pill">0.4 mm to 6 mm</span>. Thicker sections (&gt; 6 mm) are generally classified as <span class="highlight-pill">plates</span> rather than sheets.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1"><i class="fa-solid fa-star text-amber-500 mr-1.5"></i>4 Key Characteristics</div>
+                            <p class="text-slate-700 leading-relaxed">High strength, good dimensional tolerances, good surface finish, and relatively low cost.</p>
+                        </div>
+                        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+                            <div class="font-extrabold text-slate-900 mb-1"><i class="fa-solid fa-industry text-cyan-600 mr-1.5"></i>Pressworking Terminology</div>
+                            <p class="text-slate-700 leading-relaxed">Machine tools: <strong>Stamping presses</strong> &bull; Products: <strong>Stampings</strong> &bull; Tooling: <strong>Punch and die set</strong>.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800">
+                        <strong class="text-slate-950 block mb-1"><i class="fa-solid fa-car-side text-cyan-600 mr-1.5"></i>Major Industrial &amp; Consumer Applications:</strong>
+                        Automobile and truck bodies, aircraft, railway cars, farm and construction equipment, appliances, office furniture, and electronic enclosures.
+                    </div>
+                </div>
+
+                <!-- Custom SVG: Stamping Press & Punch-Die Set -->
+                <div class="lg:col-span-5 bg-slate-950 text-white rounded-2xl p-5 border border-slate-800 shadow-inner">
+                    <div class="text-xs font-bold uppercase tracking-wider text-cyan-400 mb-2 text-center">
+                        Schematic: Stamping Press &amp; Punch-Die Tooling
+                    </div>
+                    <svg viewBox="0 0 320 225" class="w-full h-auto">
+                        <!-- Press Crown / Frame -->
+                        <rect x="45" y="12" width="230" height="24" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+                        <rect x="55" y="36" width="22" height="145" fill="#1e293b" stroke="#475569"/>
+                        <rect x="243" y="36" width="22" height="145" fill="#1e293b" stroke="#475569"/>
+                        <!-- Ram & Moving Punch -->
+                        <rect x="115" y="36" width="90" height="28" rx="3" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.5"/>
+                        <rect x="142" y="64" width="36" height="36" fill="#38bdf8" stroke="#bae6fd" stroke-width="1.5"/>
+                        <path d="M160,40 L160,60" stroke="#fde047" stroke-width="2.5"/>
+                        <polygon points="154,56 166,56 160,63" fill="#fde047"/>
+                        <text x="225" y="84" fill="#7dd3fc" font-size="9.5" font-weight="bold">Moving Punch</text>
+
+                        <!-- Sheet Metal Workpiece (0.4 - 6 mm) -->
+                        <rect x="85" y="106" width="150" height="10" fill="#f59e0b" stroke="#fef3c7" stroke-width="1"/>
+                        <text x="160" y="102" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="bold">Sheet Metal (0.4 – 6.0 mm)</text>
+
+                        <!-- Stationary Lower Die -->
+                        <rect x="90" y="116" width="50" height="38" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <rect x="180" y="116" width="50" height="38" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+                        <text x="225" y="140" fill="#cbd5e1" font-size="9.5" font-weight="bold">Stationary Die</text>
+
+                        <!-- Press Bed / Bolster -->
+                        <rect x="45" y="154" width="230" height="26" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+                        <text x="160" y="171" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="bold">STAMPING PRESS BED (Produces "Stampings")</text>
+
+                        <!-- Footer Plate rule -->
+                        <rect x="45" y="190" width="230" height="24" rx="5" fill="#0c4a6e" stroke="#0284c7"/>
+                        <text x="160" y="205" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="bold">Note: Thickness &gt; 6 mm = Plate (Not Sheet)</text>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================= -->
+        <!-- SECTION 2: SPECIFICATION & INDIAN STANDARDS (IS)  -->
+        <!-- ================================================= -->
+        <section id="sec-2" class="bg-white rounded-2xl shadow-md border border-slate-200 p-6 md:p-8 mb-8 scroll-mt-40">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-slate-900 text-cyan-400 flex items-center justify-center font-black text-lg">2</span>
+                    <div>
+                        <h3 class="text-xl md:text-2xl font-extrabold text-slate-900">2. Specification of Sheet Metal &amp; Indian Standards</h3>
+                        <p class="text-xs text-slate-500">3 Primary Parameters, IS 1730:1989 Preferred Dimensions, and Material Standards</p>
+                    </div>
+                </div>
+                <span class="pdf-badge"><i class="fa-regular fa-file-lines"></i> PDF Pages 1–2</span>
+            </div>
+
+            <!-- 3 Primary Parameters -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="p-4 rounded-xl border-2 border-amber-400 bg-amber-50/60">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-black text-slate-900 text-sm">1. Thickness (MOST CRITICAL)</span>
+                        <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">High-Yield</span>
+                    </div>
+                    <p class="text-xs text-slate-800 leading-relaxed">
+                        Directly influences <strong>strength, formability, weight, and required cutting force</strong>. Specified by <strong>direct measurement (mm or inches)</strong> [preferred in modern IS practice] or by <strong>gauge number</strong> (SWG in UK/India; USG &amp; BWG in US).
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                    <span class="font-extrabold text-slate-900 text-sm block mb-1">2. Material Type</span>
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        Defines alloy composition, coating, corrosion resistance, and formability (e.g., CR, HR, GI, Stainless Steel, Aluminium, Tin Plate).
+                    </p>
+                </div>
+                <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                    <span class="font-extrabold text-slate-900 text-sm block mb-1">3. Dimensions (Length &times; Width)</span>
+                    <p class="text-xs text-slate-700 leading-relaxed">
+                        Standard commercial sheet sizes ordered in millimetres according to national dimensional standards (IS 1730 in India).
+                    </p>
+                </div>
+            </div>
+
+            <!-- IS 1730 & Material Standards Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- IS 1730 Dimensional Standards -->
+                <div class="bg-slate-900 text-white rounded-xl p-5 border border-slate-800">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-2.5 mb-3">
+                        <h4 class="font-extrabold text-cyan-400 text-sm uppercase tracking-wider"><i class="fa-solid fa-ruler-combined mr-1.5"></i>2.2 Dimensional Standards: IS 1730 : 1989</h4>
+                        <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">India</s
