@@ -1,0 +1,2493 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Engineering Graphics — First Angle Orthographic Projection Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Touch-friendly precision CAD sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      touch-action: pan-y;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #090d16;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active,
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+      background: #7dd3fc;
+    }
+    input[type="range"]#unfoldSlider::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.65);
+    }
+
+    .cad-grid-bg {
+      background-color: #080d19;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.13) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.13) 1px, transparent 1px);
+      background-size: 16px 16px, 16px 16px, 80px 80px, 80px 80px;
+    }
+
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+
+    /* Inline problem-statement fill-in-the-blank inputs */
+    .prob-input {
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      color: #fde047;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      border-radius: 0.375rem;
+      padding: 1px 5px;
+      text-align: center;
+      width: 3.3rem;
+      font-size: 0.78rem;
+      transition: all 0.15s ease;
+    }
+    .prob-input:focus {
+      outline: none;
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+    }
+    .prob-select {
+      background: #0f172a;
+      border: 1px solid #a855f7;
+      color: #e9d5ff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      border-radius: 0.375rem;
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-200 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden pb-6">
+
+  <!-- Top Header & Mode Switcher -->
+  <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur sticky top-0 z-40 px-3 sm:px-4 py-2">
+    <div class="max-w-[1640px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      
+      <!-- Brand Title & Side View Switcher -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 font-mono font-bold text-xs shrink-0">
+            1°∠
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100 flex items-center gap-2">
+              Orthographic Projection Studio
+              <span id="quadrantBadgeHeader" class="hidden md:inline-block text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">QUADRANT I (ABOVE HP • IN FRONT VP)</span>
+            </h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">All 4 Quadrants (Above/Below HP • In Front/Behind VP) • Standard Nomenclature (A, a, a', a'', a₁)</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Nomenclature Legend Toggle -->
+          <button id="toggleNomenBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-mono text-amber-300 flex items-center gap-1 transition" title="Show Engineering Graphics Notation Key">
+            <span>Notation</span>
+            <span class="font-bold text-sky-400">a' a'' a₁</span>
+          </button>
+
+          <!-- Profile View Direction Toggle (LHSV on RPP vs RHSV on LPP) -->
+          <div class="flex items-center bg-slate-950 p-0.5 rounded-lg border border-slate-800 text-[11px] font-mono shrink-0">
+            <button id="btnLHSV" class="px-2 py-1 rounded-md bg-purple-600 text-white font-semibold transition" title="Look from Left -> Projects onto Right Profile Plane (RPP)">
+              LHSV (RPP)
+            </button>
+            <button id="btnRHSV" class="px-2 py-1 rounded-md text-slate-400 hover:text-slate-200 transition" title="Look from Right -> Projects onto Left Profile Plane (LPP)">
+              RHSV (LPP)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Core Projection Modes Tabs -->
+      <nav class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 lg:w-auto" aria-label="Projection Modes">
+        <button data-mode="points" class="mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Points
+        </button>
+        <button data-mode="lines" class="mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm flex items-center justify-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-white"></span> Lines
+        </button>
+        <button data-mode="surfaces" class="mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Surfaces
+        </button>
+        <button data-mode="solids" class="mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span> Solids
+        </button>
+      </nav>
+    </div>
+
+    <!-- Collapsible Standard Nomenclature Reference Strip -->
+    <div id="nomenclatureBanner" class="max-w-[1640px] mx-auto mt-2 pt-2 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px] font-mono">
+      <div class="bg-slate-950/90 border border-amber-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-amber-400 font-bold text-sm">A, B, P</span>
+        <span class="text-slate-300 font-sans text-[11px]">3D Space Object (True Points)</span>
+      </div>
+      <div class="bg-slate-950/90 border border-sky-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-sky-400 font-bold text-sm">a', b', p'</span>
+        <span class="text-slate-300 font-sans text-[11px]">Front View (Elevation on VP)</span>
+      </div>
+      <div class="bg-slate-950/90 border border-emerald-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-emerald-400 font-bold text-sm">a, b, p</span>
+        <span class="text-slate-300 font-sans text-[11px]">Top View (Plan on HP)</span>
+      </div>
+      <div class="bg-slate-950/90 border border-purple-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-purple-400 font-bold text-sm">a'', b'', p''</span>
+        <span class="text-slate-300 font-sans text-[11px]">Profile / Side View (on PP)</span>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-slate-950/90 border border-rose-500/30 rounded-lg px-2.5 py-1.5 flex items-center gap-2">
+        <span class="text-rose-400 font-bold text-sm">b₁, b₁'</span>
+        <span class="text-slate-300 font-sans text-[11px]">Stage-1 Auxiliary / True Length Locus</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Viewport Switcher (Only visible on < lg screens for clean ergonomic access) -->
+  <div class="lg:hidden max-w-[1640px] mx-auto px-3 pt-2.5">
+    <div class="grid grid-cols-4 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px] font-medium">
+      <button data-mobview="split" class="mob-view-btn py-1.5 rounded-lg bg-slate-800 text-sky-400 font-semibold">Split</button>
+      <button data-mobview="3d" class="mob-view-btn py-1.5 rounded-lg text-slate-400">3D View</button>
+      <button data-mobview="2d" class="mob-view-btn py-1.5 rounded-lg text-slate-400">2D Sheet</button>
+      <button data-mobview="controls" class="mob-view-btn py-1.5 rounded-lg text-slate-400">Problem</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-[1640px] mx-auto px-3 sm:px-4 pt-2.5 space-y-3">
+
+    <!-- Interactive Textbook Problem Statement & Quick-Fill Builder -->
+    <section id="problemStatementBar" class="bg-slate-900/95 border border-slate-800 rounded-xl p-2.5 sm:p-3 shadow-lg">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 flex-1">
+          <span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono font-bold text-[10px] uppercase tracking-wider shrink-0 mt-0.5">
+            Problem Statement
+          </span>
+          <div id="problemSentenceContainer" class="text-xs sm:text-[13px] text-slate-200 leading-relaxed flex flex-wrap items-center gap-y-1.5 gap-x-1">
+            <!-- Dynamically populated interactive fill-in-the-blank textbook sentence -->
+          </div>
+        </div>
+
+        <!-- Stage-1 Locus & Rotation Toggle -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0 border-t xl:border-t-0 pt-2 xl:pt-0 border-slate-800">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-rose-950/30 px-2.5 py-1 rounded-lg border border-rose-500/35 hover:border-rose-400 transition text-xs">
+            <input id="toggleStage1" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-rose-500 focus:ring-0">
+            <span class="text-rose-300 font-medium">Stage-1 Locus & Auxiliary (<span class="font-mono font-bold">b₁, b₁'</span>)</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split Viewports: 3D Quadrant & Unfolding (Left) + 2D Orthographic Drafting Sheet (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3" id="viewportsGrid">
+
+      <!-- 3D Interactive Quadrant Viewport (6 cols on lg) -->
+      <section id="panel3D" class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-xl">
+        <div class="px-3 py-2 border-b border-slate-800 bg-slate-900/95 flex flex-wrap items-center justify-between gap-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h2 id="threeViewportTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-200">3D Principal Planes (VP • HP • PP)</h2>
+          </div>
+          <div class="flex items-center gap-1 text-[11px] font-mono">
+            <button id="camIsoBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Iso</button>
+            <button id="camFrontBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">Front</button>
+            <button id="camTopBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700">Top</button>
+            <button id="camSideBtn" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-purple-300 border border-slate-700">Side</button>
+          </div>
+        </div>
+
+        <!-- 3D Canvas Container -->
+        <div id="threeContainer" class="relative w-full h-[310px] sm:h-[380px] lg:h-[430px] bg-slate-950 cursor-grab active:cursor-grabbing select-none overflow-hidden">
+          <!-- Color Key Overlay -->
+          <div class="absolute top-2 left-2 pointer-events-none flex flex-col gap-1 bg-slate-950/80 backdrop-blur-sm border border-slate-800/90 rounded-lg px-2 py-1.5 text-[10px] sm:text-[11px] font-mono">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-amber-400/90 inline-block"></span>
+              <span class="text-amber-300 font-semibold">3D Object</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-sky-400/90 inline-block"></span>
+              <span class="text-sky-300 font-semibold">VP (Front View)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-400/90 inline-block"></span>
+              <span class="text-emerald-300 font-semibold">HP (Top View)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-sm bg-purple-400/90 inline-block"></span>
+              <span class="text-purple-300 font-semibold">PP (Side View)</span>
+            </div>
+          </div>
+
+          <!-- Unfold Angle Status Pill -->
+          <div class="absolute bottom-2 right-2 pointer-events-none bg-slate-950/85 border border-amber-500/35 rounded-lg px-2.5 py-1 text-right">
+            <div class="text-[9px] uppercase tracking-wider text-slate-400">VP Fixed • HP & PP Rotate</div>
+            <div id="unfoldBadgeText" class="text-xs sm:text-sm font-mono font-bold text-amber-400">0° (3D Box)</div>
+          </div>
+        </div>
+
+        <!-- Synchronized HP & PP Unfolding Bar -->
+        <div class="px-3 py-2.5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center gap-2.5">
+          <button id="playUnfoldBtn" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition shadow-sm shrink-0">
+            <svg id="playIcon" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <span id="playBtnLabel">Unfold 3D → 2D</span>
+          </button>
+
+          <div class="flex-1 min-w-[140px] flex items-center gap-2">
+            <span class="text-[11px] font-mono text-slate-400">0°</span>
+            <input id="unfoldSlider" type="range" min="0" max="90" step="0.5" value="0" class="w-full">
+            <span class="text-[11px] font-mono text-amber-400 font-semibold">90°</span>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 hover:border-sky-500/40 transition text-[11px]" title="Smoothly aligns the 3D camera straight onto VP as HP & PP reach 90°">
+            <input id="toggleCamFollow" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-sky-500 focus:ring-0">
+            <span class="text-slate-300 font-medium">Align Camera to VP</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 2D Orthographic Drafting Sheet (6 cols on lg) -->
+      <section id="panel2D" class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col shadow-xl">
+        <div class="px-3 py-2 border-b border-slate-800 bg-slate-900/95 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">2D Orthographic Drafting Sheet</h2>
+          </div>
+          <span id="sheetHeaderHint" class="text-[11px] font-mono text-slate-400 truncate">FV (VP) • TV (HP) • LHSV (RPP)</span>
+        </div>
+
+        <div id="twoDContainer" class="relative w-full h-[330px] sm:h-[400px] lg:h-[430px] cad-grid-bg overflow-hidden">
+          <canvas id="orthoCanvas" class="w-full h-full"></canvas>
+        </div>
+
+        <!-- 2D Sheet Footer Legend -->
+        <div class="px-3 py-2.5 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 font-mono">
+          <div class="flex items-center gap-3">
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-slate-200 inline-block"></span> Visible</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t border-dashed border-slate-400 inline-block"></span> Hidden</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t border-dotted border-rose-400 inline-block"></span> Locus / Stage-1 (₁)</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 border-t border-dotted border-amber-400 inline-block"></span> 45° Miter</span>
+          </div>
+          <span class="text-slate-300">XY ⊥ X₁Y₁</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Controls & Readout Grid -->
+    <div id="bottomControlsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+      <!-- Interactive Parameter Controls & Dimension Toggles (7 cols) -->
+      <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 space-y-3.5">
+        
+        <!-- Top Row: Mode-Specific Shape Selector / Presets + Display Toggles -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <!-- Sub-type / Preset selector (populated dynamically per mode) -->
+          <div id="subTypeContainer" class="flex flex-wrap items-center gap-1.5"></div>
+
+          <!-- ISO Dimensioning & Helper Toggles -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-sky-500/40 transition">
+              <input id="toggleDimensions" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-sky-500 focus:ring-0">
+              <span class="text-sky-300 font-medium">ISO Dimensions</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-cyan-500/40 transition">
+              <input id="toggleScale" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-cyan-500 focus:ring-0">
+              <span class="text-cyan-300 font-medium">X/Y Scale (mm)</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-amber-500/40 transition">
+              <input id="toggleMiter" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-amber-500 focus:ring-0">
+              <span class="text-amber-300 font-medium">45° Miter & Rays</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-800 hover:border-emerald-500/40 transition">
+              <input id="toggleHidden" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-emerald-500 focus:ring-0">
+              <span class="text-emerald-300 font-medium">Hidden Edges</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Dynamic Sliders Container (Reconfigured per Mode) -->
+        <div id="slidersGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-x-5 gap-y-3"></div>
+      </section>
+
+      <!-- Live Mathematical Metrics & Engineering Guide (5 cols) -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col justify-between space-y-3">
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 border-b border-slate-800 pb-2 mb-2.5 flex items-center justify-between">
+            <span>Live Orthographic Metrics</span>
+            <span id="constraintBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">θ + φ ≤ 90° OK</span>
+          </h3>
+
+          <div id="metricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Dynamic Educational Note -->
+        <div class="bg-sky-950/25 border border-sky-500/20 rounded-lg p-2.5 text-xs text-slate-300 leading-relaxed">
+          <div class="font-semibold text-sky-300 mb-0.5 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span id="guideTitle">First Angle Projection Rule</span>
+          </div>
+          <p id="guideBody" class="text-[11px] text-slate-300/90"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Comprehensive First Angle Orthographic Projection Studio
+     * Supports: Points, Lines, Surfaces (Lamina), and Solids
+     * Includes: VP (Front View), HP (Top View), PP (Left/Right Profile View),
+     * Synchronized 3D Unfolding of HP & PP onto VP, 45-degree Miter Line, and ISO Dimensioning.
+     */
+
+    // =========================================================================
+    // 1. GLOBAL STATE
+    // =========================================================================
+    const state = {
+      mode: 'lines',          // 'points' | 'lines' | 'surfaces' | 'solids'
+      sideView: 'LHSV',       // 'LHSV' (projects onto RPP at +X) | 'RHSV' (projects onto LPP at -X)
+      unfoldDeg: 0,           // 0° (3D orthogonal) -> 90° (2D coplanar drafting sheet)
+      isAnimating: false,
+      animDir: 1,
+      camFollowUnfold: true,  // Smoothly glides 3D camera to Front View of VP as unfoldDeg -> 90°
+
+      // Display toggles
+      showDimensions: true,
+      showScale: true,
+      showMiterAndRays: true,
+      showHiddenEdges: true,
+      showStage1: true,       // Stage-1 Auxiliary points (a₁, b₁, a₁', b₁') & Locus lines
+
+      // Point mode params (mm)
+      pt: { x: 35, h: 30, vDir: 'above', d: 28, hDir: 'infront', preset: 'quad1' },
+
+      // Line mode params
+      line: {
+        L: 70,
+        theta: 30,
+        phi: 40,
+        h: 15,
+        vDir: 'above',        // 'above' (+Y) | 'below' (-Y)
+        d: 20,
+        hDir: 'infront',      // 'infront' (+Z) | 'behind' (-Z)
+        x: 20,
+        endBNearerVP: false,  // false = B further from VP, true = B nearer to VP
+        preset: 'oblique_further'
+      },
+
+      // Surface (Lamina) mode params
+      surface: { shape: 'hexagon', size: 28, theta: 35, phi: 25, h: 15, vDir: 'above', d: 18, hDir: 'infront', x: 22, preset: 'oblique_lamina' },
+
+      // Solid mode params
+      solid: { shape: 'sq_pyramid', base: 34, height: 52, theta: 30, phi: 20, h: 12, vDir: 'above', d: 18, hDir: 'infront', x: 24, preset: 'oblique_solid' }
+    };
+
+    // Helper: Returns signed Y (+ above HP, - below HP) and signed Z (+ in front of VP, - behind VP)
+    function getSignedOffsets(obj) {
+      const sy = (obj.vDir === 'below' ? -1 : 1) * obj.h;
+      const sz = (obj.hDir === 'behind' ? -1 : 1) * obj.d;
+      return { sy, sz };
+    }
+
+    function getQuadrantInfo(vDir, hDir) {
+      if (vDir === 'above' && hDir === 'infront') return { num: 'I', label: 'Quadrant I', desc: 'Above HP & In Front of VP (FV above XY, TV below XY)' };
+      if (vDir === 'above' && hDir === 'behind')  return { num: 'II', label: 'Quadrant II', desc: 'Above HP & Behind VP (Both FV & TV overlap above XY!)' };
+      if (vDir === 'below' && hDir === 'behind')  return { num: 'III', label: 'Quadrant III', desc: 'Below HP & Behind VP (TV above XY, FV below XY)' };
+      return { num: 'IV', label: 'Quadrant IV', desc: 'Below HP & In Front of VP (Both FV & TV overlap below XY!)' };
+    }
+
+    // Principal Plane Half-Extents (mm) — extends across Above/Below HP and In Front/Behind VP
+    const VP_W = 145;
+    const VP_H = 105;
+    const HP_D = 105;
+    const PP_D = 105;
+
+    function getPolygonVertices2D(shape, size) {
+      // Returns array of {u, v} centered at (0,0) in local lamina plane
+      // size = edge length for polygons, diameter for circle
+      const pts = [];
+      if (shape === 'circle') {
+        const r = size / 2;
+        const segs = 28;
+        for (let i = 0; i < segs; i++) {
+          const a = (i / segs) * Math.PI * 2;
+          pts.push({ u: r * Math.cos(a), v: r * Math.sin(a) });
+        }
+        return pts;
+      }
+
+      const sidesMap = { triangle: 3, square: 4, pentagon: 5, hexagon: 6 };
+      const n = sidesMap[shape] || 4;
+      // Circumradius R from side length s: s = 2 * R * sin(pi / n)
+      const R = size / (2 * Math.sin(Math.PI / n));
+      // Start angle so bottom edge is parallel to reference axis
+      const startAng = -Math.PI / 2 - Math.PI / n;
+      for (let i = 0; i < n; i++) {
+        const a = startAng + (i * 2 * Math.PI) / n;
+        pts.push({ u: R * Math.cos(a), v: R * Math.sin(a) });
+      }
+      return pts;
+    }
+
+    /**
+     * Builds the 3D wireframe + face representation of the active object
+     * Returns:
+     *   {
+     *     vertices: THREE.Vector3[],
+     *     labels: string[],
+     *     edges: [i, j][],
+     *     faces: number[][]   // arrays of vertex indices (CCW outward normal)
+     *   }
+     */
+    function buildActiveObject3D() {
+      const signX = state.sideView === 'LHSV' ? -1 : 1;
+
+      if (state.mode === 'points') {
+        const { x } = state.pt;
+        const { sy, sz } = getSignedOffsets(state.pt);
+        const P = new THREE.Vector3(signX * x, sy, sz);
+        return {
+          vertices: [P],
+          labels: ['P'],
+          edges: [],
+          faces: []
+        };
+      }
+
+      if (state.mode === 'lines') {
+        const { L, theta, phi, x, endBNearerVP } = state.line;
+        const { sy, sz } = getSignedOffsets(state.line);
+        const tRad = THREE.MathUtils.degToRad(theta);
+        const pRad = THREE.MathUtils.degToRad(phi);
+        const vSign = state.line.vDir === 'below' ? -1 : 1;
+        const hSign = state.line.hDir === 'behind' ? -1 : 1;
+
+        const dy = vSign * L * Math.sin(tRad);
+        const rawDz = L * Math.sin(pRad);
+        // "nearer to VP" moves closer to Z=0; "further from VP" moves away from Z=0
+        const dz = (endBNearerVP ? -hSign : hSign) * rawDz;
+        const dx = Math.sqrt(Math.max(0, L * L - dy * dy - rawDz * rawDz));
+
+        const xA = signX * (x + (signX < 0 ? dx : 0));
+        const xB = xA + dx;
+
+        const A = new THREE.Vector3(xA, sy, sz);
+        const B = new THREE.Vector3(xB, sy + dy, sz + dz);
+
+        return {
+          vertices: [A, B],
+          labels: ['A', 'B'],
+          edges: [[0, 1]],
+          faces: []
+        };
+      }
+
+      if (state.mode === 'surfaces') {
+        const { shape, size, theta, phi, x } = state.surface;
+        const { sy, sz } = getSignedOffsets(state.surface);
+        const vSign = state.surface.vDir === 'below' ? -1 : 1;
+        const hSign = state.surface.hDir === 'behind' ? -1 : 1;
+        const poly = getPolygonVertices2D(shape, size);
+        const tRad = THREE.MathUtils.degToRad(theta);
+        const pRad = THREE.MathUtils.degToRad(phi);
+
+        let maxR = 0;
+        poly.forEach(p => { maxR = Math.max(maxR, Math.hypot(p.u, p.v)); });
+
+        const centerX = signX * (x + maxR + 6);
+        const centerY = sy + vSign * (maxR * Math.sin(tRad) + 4);
+        const centerZ = sz + hSign * (maxR * Math.cos(tRad) * Math.sin(pRad) + maxR * 0.5 + 4);
+        const center = new THREE.Vector3(centerX, centerY, centerZ);
+
+        const euler = new THREE.Euler(tRad, pRad, 0, 'YXZ');
+        const vertices = poly.map(p => {
+          const v = new THREE.Vector3(p.u, 0, p.v).applyEuler(euler).add(center);
+          return v;
+        });
+
+        const alphaLabels = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const labels = shape === 'circle'
+          ? vertices.map((_, i) => (i % 7 === 0 ? String(i / 7 + 1) : ''))
+          : vertices.map((_, i) => alphaLabels[i % 26]);
+
+        const edges = vertices.map((_, i) => [i, (i + 1) % vertices.length]);
+        const faces = [vertices.map((_, i) => i)];
+
+        return { vertices, labels, edges, faces };
+      }
+
+      if (state.mode === 'solids') {
+        const { shape, base, height, theta, phi, x } = state.solid;
+        const { sy, sz } = getSignedOffsets(state.solid);
+        const vSign = state.solid.vDir === 'below' ? -1 : 1;
+        const hSign = state.solid.hDir === 'behind' ? -1 : 1;
+        const tRad = THREE.MathUtils.degToRad(theta);
+        const pRad = THREE.MathUtils.degToRad(phi);
+
+        let polyShape = 'square';
+        let isPyramid = false;
+        let isCylinder = false;
+        let isCone = false;
+
+        if (shape === 'cube') { polyShape = 'square'; }
+        else if (shape === 'sq_prism') { polyShape = 'square'; }
+        else if (shape === 'pent_prism') { polyShape = 'pentagon'; }
+        else if (shape === 'sq_pyramid') { polyShape = 'square'; isPyramid = true; }
+        else if (shape === 'cylinder') { polyShape = 'circle'; isCylinder = true; }
+        else if (shape === 'cone') { polyShape = 'circle'; isCone = true; isPyramid = true; }
+
+        const effHeight = shape === 'cube' ? base : height;
+        const base2D = getPolygonVertices2D(polyShape, base);
+        const n = base2D.length;
+
+        let maxR = 0;
+        base2D.forEach(p => { maxR = Math.max(maxR, Math.hypot(p.u, p.v)); });
+
+        // Axis initially vertical (+Y). Tilt axis by theta from HP (so base tilts by theta),
+        // and rotate azimuth by phi.
+        const euler = new THREE.Euler(tRad, pRad, 0, 'YXZ');
+
+        // Base center positioned in active quadrant
+        const bx = signX * (x + maxR + effHeight * 0.45 + 6);
+        const by = sy + vSign * (maxR * Math.sin(tRad));
+        const bz = sz + hSign * (maxR + effHeight * 0.35);
+        const baseCenter = new THREE.Vector3(bx, by, bz);
+
+        const vertices = [];
+        const labels = [];
+        const edges = [];
+        const faces = [];
+        const alphaLabels = 'ABCDEFGH';
+
+        // Base vertices (0 .. n-1)
+        for (let i = 0; i < n; i++) {
+          const v = new THREE.Vector3(base2D[i].u, 0, base2D[i].v).applyEuler(euler).add(baseCenter);
+          vertices.push(v);
+          if (isCylinder || isCone) {
+            labels.push(i % 7 === 0 ? String(i / 7 + 1) : '');
+          } else {
+            labels.push(alphaLabels[i]);
+          }
+        }
+
+        // Base face (winding order so normal points downward -Y in local coords)
+        const baseFace = [];
+        for (let i = n - 1; i >= 0; i--) baseFace.push(i);
+        faces.push(baseFace);
+
+        // Base perimeter edges
+        for (let i = 0; i < n; i++) {
+          edges.push([i, (i + 1) % n]);
+        }
+
+        if (isPyramid) {
+          // Apex vertex at index n
+          const apex = new THREE.Vector3(0, effHeight, 0).applyEuler(euler).add(baseCenter);
+          vertices.push(apex);
+          labels.push('O');
+
+          for (let i = 0; i < n; i++) {
+            const next = (i + 1) % n;
+            if (!isCone || i % 7 === 0) {
+              edges.push([i, n]);
+            }
+            faces.push([i, next, n]);
+          }
+        } else {
+          // Top base vertices (n .. 2n-1)
+          for (let i = 0; i < n; i++) {
+            const vTop = new THREE.Vector3(base2D[i].u, effHeight, base2D[i].v).applyEuler(euler).add(baseCenter);
+            vertices.push(vTop);
+            if (isCylinder) {
+              labels.push(i % 7 === 0 ? `${i / 7 + 1}'` : '');
+            } else {
+              labels.push(String(i + 1));
+            }
+          }
+
+          // Top face (CCW upward normal)
+          const topFace = [];
+          for (let i = 0; i < n; i++) topFace.push(n + i);
+          faces.push(topFace);
+
+          // Top edges & lateral edges/faces
+          for (let i = 0; i < n; i++) {
+            const next = (i + 1) % n;
+            edges.push([n + i, n + next]);
+            if (!isCylinder || i % 7 === 0) {
+              edges.push([i, n + i]);
+            }
+            faces.push([i, next, n + next, n + i]);
+          }
+        }
+
+        return { vertices, labels, edges, faces };
+      }
+
+      return { vertices: [], labels: [], edges: [], faces: [] };
+    }
+
+    /**
+     * Determines edge visibility (solid vs hidden dashed) for a given viewing direction
+     * using face outward normals!
+     */
+    function classifyEdgesForView(obj3D, viewDir) {
+      const { vertices, edges, faces } = obj3D;
+      if (!faces || faces.length === 0) {
+        return edges.map(e => ({ edge: e, visible: true }));
+      }
+
+      // Compute which faces face toward the observer (dot(normal, viewDir) < 0)
+      const faceVisible = faces.map(faceIdxList => {
+        if (faceIdxList.length < 3) return true;
+        const p0 = vertices[faceIdxList[0]];
+        const p1 = vertices[faceIdxList[1]];
+        const p2 = vertices[faceIdxList[2]];
+        const e1 = new THREE.Vector3().subVectors(p1, p0);
+        const e2 = new THREE.Vector3().subVectors(p2, p0);
+        const normal = new THREE.Vector3().crossVectors(e1, e2).normalize();
+        // Observer looks along viewDir, so outward normal points opposite to viewDir
+        return normal.dot(viewDir) < 0.001;
+      });
+
+      // An edge is visible if ANY adjacent face is visible (for closed solids),
+      // or if it belongs to a single-sided lamina.
+      return edges.map(([u, v]) => {
+        if (faces.length === 1) return { edge: [u, v], visible: true };
+        let isVis = false;
+        faces.forEach((fList, fIdx) => {
+          const len = fList.length;
+          for (let k = 0; k < len; k++) {
+            const a = fList[k];
+            const b = fList[(k + 1) % len];
+            if ((a === u && b === v) || (a === v && b === u)) {
+              if (faceVisible[fIdx]) isVis = true;
+            }
+          }
+        });
+        return { edge: [u, v], visible: isVis };
+      });
+    }
+
+    // =========================================================================
+    // 3. THREE.JS 3D SCENE (VP + UNFOLDING HP + UNFOLDING PP)
+    // =========================================================================
+    const threeContainer = document.getElementById('threeContainer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x060a14);
+
+    const camera = new THREE.PerspectiveCamera(40, threeContainer.clientWidth / threeContainer.clientHeight, 1, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(threeContainer.clientWidth, threeContainer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    threeContainer.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
+    dirLight.position.set(120, 220, 180);
+    scene.add(dirLight);
+
+    const planesRoot = new THREE.Group();
+    scene.add(planesRoot);
+
+    const dynamic3DGroup = new THREE.Group();
+    scene.add(dynamic3DGroup);
+
+    function createTextSprite(text, color = '#f8fafc', bgColor = 'rgba(15, 23, 42, 0.82)', fontSize = 30) {
+      if (!text) return new THREE.Group();
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 96;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      const metrics = ctx.measureText(text);
+      const boxW = Math.min(248, metrics.width + 32);
+      const boxH = 52;
+      const boxX = (256 - boxW) / 2;
+      const boxY = (96 - boxH) / 2;
+
+      if (bgColor) {
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 10);
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 49);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.minFilter = THREE.LinearFilter;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
+      sprite.scale.set(24, 9, 1);
+      return sprite;
+    }
+
+    function createSegment3D(p1, p2, radius, colorHex, dashed = false) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      if (len < 0.01) return new THREE.Group();
+
+      if (dashed) {
+        const geo = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+        const mat = new THREE.LineDashedMaterial({ color: colorHex, dashSize: 2.5, gapSize: 2.0, transparent: true, opacity: 0.78 });
+        const line = new THREE.Line(geo, mat);
+        line.computeLineDistances();
+        return line;
+      }
+
+      const geo = new THREE.CylinderGeometry(radius, radius, len, 12);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      return mesh;
+    }
+
+    function createSphere3D(pos, radius, colorHex) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 16, 16),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      mesh.position.copy(pos);
+      return mesh;
+    }
+
+    // Build Principal Planes (VP, HP, PP) dynamically across ALL 4 Quadrants & unfoldDeg
+    function rebuildPlanesAndScene3D() {
+      while (planesRoot.children.length > 0) planesRoot.remove(planesRoot.children[0]);
+      while (dynamic3DGroup.children.length > 0) dynamic3DGroup.remove(dynamic3DGroup.children[0]);
+
+      const isLHSV = state.sideView === 'LHSV';
+      const signX = isLHSV ? -1 : 1;
+      const unfoldRad = THREE.MathUtils.degToRad(state.unfoldDeg);
+      const curObj = state[state.mode === 'points' ? 'pt' : state.mode === 'lines' ? 'line' : state.mode === 'surfaces' ? 'surface' : 'solid'];
+      const hasBelow = curObj.vDir === 'below';
+      const hasBehind = curObj.hDir === 'behind';
+
+      // Span across Above/Below HP and In Front/Behind VP cleanly
+      const yMin = hasBelow ? -VP_H : -22;
+      const yMax = VP_H;
+      const zMin = hasBehind ? -HP_D : -22;
+      const zMax = HP_D;
+      const totalVPH = yMax - yMin;
+      const totalHPD = zMax - zMin;
+      const vpMidY = (yMax + yMin) / 2;
+      const hpMidZ = (zMax + zMin) / 2;
+
+      // 1. Vertical Plane (VP) - Fixed on Z = 0
+      const vpCenterX = signX * (VP_W / 2);
+      const vpGeo = new THREE.PlaneGeometry(VP_W, totalVPH);
+      const vpMesh = new THREE.Mesh(vpGeo, new THREE.MeshBasicMaterial({
+        color: 0x0ea5e9, transparent: true, opacity: 0.13, side: THREE.DoubleSide, depthWrite: false
+      }));
+      vpMesh.position.set(vpCenterX, vpMidY, 0);
+      planesRoot.add(vpMesh);
+
+      const vpEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(vpGeo),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+      );
+      vpEdges.position.copy(vpMesh.position);
+      planesRoot.add(vpEdges);
+
+      const lblVP = createTextSprite('VP (Fixed)', '#38bdf8', 'rgba(15,23,42,0.82)', 23);
+      lblVP.scale.set(36, 13, 1);
+      lblVP.position.set(signX * (VP_W - 24), yMax - 10, 1);
+      planesRoot.add(lblVP);
+
+      // Hinge Rotation Arcs showing HP rotating 90° CW around XY and PP rotating 90° around X1Y1
+      if (state.unfoldDeg < 88) {
+        const arcRadius = 26;
+        // HP rotation arc around X-axis (at X = signX * (VP_W - 14))
+        const hpArcPts = [];
+        for (let a = 0; a <= 16; a++) {
+          const ang = (a / 16) * (Math.PI / 2);
+          hpArcPts.push(new THREE.Vector3(signX * (VP_W - 14), -arcRadius * Math.sin(ang), arcRadius * Math.cos(ang)));
+        }
+        const hpArcLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(hpArcPts),
+          new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.7 })
+        );
+        planesRoot.add(hpArcLine);
+
+        // PP rotation arc around Y-axis (at Y = yMax - 18)
+        const ppArcPts = [];
+        for (let a = 0; a <= 16; a++) {
+          const ang = (a / 16) * (Math.PI / 2);
+          ppArcPts.push(new THREE.Vector3(signX * arcRadius * Math.sin(ang), yMax - 18, arcRadius * Math.cos(ang)));
+        }
+        const ppArcLine = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(ppArcPts),
+          new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.7 })
+        );
+        planesRoot.add(ppArcLine);
+      }
+
+      // 2. Horizontal Plane (HP) - Pivots clockwise around XY line (X-axis, Y=0, Z=0)
+      // Note: Standard First-Angle rotation (+unfoldRad around X) swings +Z (In Front) down to -Y,
+      // and swings -Z (Behind VP) UP to +Y!
+      const hpPivot = new THREE.Group();
+      hpPivot.rotation.x = unfoldRad;
+      planesRoot.add(hpPivot);
+
+      const hpGeo = new THREE.PlaneGeometry(VP_W, totalHPD);
+      const hpMesh = new THREE.Mesh(hpGeo, new THREE.MeshBasicMaterial({
+        color: 0x10b981, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false
+      }));
+      hpMesh.rotation.x = Math.PI / 2;
+      hpMesh.position.set(vpCenterX, 0, hpMidZ);
+      hpPivot.add(hpMesh);
+
+      const hpEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(hpGeo),
+        new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.5 })
+      );
+      hpEdges.rotation.x = Math.PI / 2;
+      hpEdges.position.copy(hpMesh.position);
+      hpPivot.add(hpEdges);
+
+      const lblHP = createTextSprite('HP (Top)', '#34d399', 'rgba(15,23,42,0.75)', 24);
+      lblHP.scale.set(32, 12, 1);
+      lblHP.position.set(signX * (VP_W - 24), 1, zMax - 12);
+      hpPivot.add(lblHP);
+
+      // 3. Profile Plane (PP) - Pivots around X1Y1 line (Y-axis, X=0, Z=0)
+      const ppPivot = new THREE.Group();
+      ppPivot.rotation.y = isLHSV ? unfoldRad : -unfoldRad;
+      planesRoot.add(ppPivot);
+
+      const ppGeo = new THREE.PlaneGeometry(totalHPD, totalVPH);
+      const ppMesh = new THREE.Mesh(ppGeo, new THREE.MeshBasicMaterial({
+        color: 0xa855f7, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false
+      }));
+      ppMesh.rotation.y = Math.PI / 2;
+      ppMesh.position.set(0, vpMidY, hpMidZ);
+      ppPivot.add(ppMesh);
+
+      const ppEdges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(ppGeo),
+        new THREE.LineBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.5 })
+      );
+      ppEdges.rotation.y = Math.PI / 2;
+      ppEdges.position.copy(ppMesh.position);
+      ppPivot.add(ppEdges);
+
+      const lblPP = createTextSprite(isLHSV ? 'RPP (LHSV)' : 'LPP (RHSV)', '#c084fc', 'rgba(15,23,42,0.75)', 22);
+      lblPP.scale.set(36, 13, 1);
+      lblPP.position.set(0, yMax - 10, zMax - 16);
+      ppPivot.add(lblPP);
+
+      // 4. Reference Axes XY and X1Y1
+      const xyLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(isLHSV ? -VP_W - 8 : -8, 0, 0),
+          new THREE.Vector3(isLHSV ? 8 : VP_W + 8, 0, 0)
+        ]),
+        new THREE.LineBasicMaterial({ color: 0xf43f5e })
+      );
+      planesRoot.add(xyLine);
+
+      const x1y1Line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, yMin - 8, 0),
+          new THREE.Vector3(0, yMax + 8, 0)
+        ]),
+        new THREE.LineBasicMaterial({ color: 0xf43f5e })
+      );
+      planesRoot.add(x1y1Line);
+
+      const lblX1 = createTextSprite('X₁', '#fb7185', 'rgba(15,23,42,0.85)', 26);
+      lblX1.position.set(0, yMax + 13, 0);
+      planesRoot.add(lblX1);
+
+      const lblY1 = createTextSprite('Y₁', '#fb7185', 'rgba(15,23,42,0.85)', 26);
+      lblY1.position.set(0, yMin - 13, 0);
+      planesRoot.add(lblY1);
+
+      // 5. Build 3D Object & Project onto VP, HP (rotated), and PP (rotated)
+      const obj3D = buildActiveObject3D();
+      const { vertices, labels, faces } = obj3D;
+      const spaceOpacity = Math.max(0.16, 1 - (state.unfoldDeg / 90) * 0.84);
+
+      // Render 3D Object Faces (semi-transparent amber)
+      if (faces && faces.length > 0 && state.unfoldDeg < 88) {
+        const triPositions = [];
+        faces.forEach(f => {
+          for (let i = 1; i < f.length - 1; i++) {
+            const p0 = vertices[f[0]], p1 = vertices[f[i]], p2 = vertices[f[i + 1]];
+            triPositions.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+        });
+        const faceGeo = new THREE.BufferGeometry();
+        faceGeo.setAttribute('position', new THREE.Float32BufferAttribute(triPositions, 3));
+        faceGeo.computeVertexNormals();
+        const faceMesh = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.22 * spaceOpacity,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        }));
+        dynamic3DGroup.add(faceMesh);
+      }
+
+      // Render 3D Object Edges & Vertices
+      obj3D.edges.forEach(([u, v]) => {
+        const seg = createSegment3D(vertices[u], vertices[v], 1.15, 0xfbbf24);
+        seg.traverse(c => {
+          if (c.material) { c.material.transparent = true; c.material.opacity = spaceOpacity; }
+        });
+        dynamic3DGroup.add(seg);
+      });
+
+      vertices.forEach((v, idx) => {
+        const showPt = state.mode === 'points' || state.mode === 'lines' || (labels[idx] && labels[idx] !== '');
+        if (showPt) {
+          const sp = createSphere3D(v, state.mode === 'points' ? 2.6 : 1.7, 0xfbbf24);
+          sp.material.transparent = true;
+          sp.material.opacity = spaceOpacity;
+          dynamic3DGroup.add(sp);
+        }
+        if (labels[idx] && state.unfoldDeg < 82) {
+          const lbl = createTextSprite(labels[idx], '#fde68a', 'rgba(15,23,42,0.85)', 24);
+          lbl.position.copy(v).add(new THREE.Vector3(0, 5.5, 3));
+          dynamic3DGroup.add(lbl);
+        }
+      });
+
+      // Compute Projected Points on VP, HP (unrotated & rotated), and PP (unrotated & rotated)
+      const hpRotMat = new THREE.Matrix4().makeRotationX(unfoldRad);
+      const ppRotMat = new THREE.Matrix4().makeRotationY(isLHSV ? unfoldRad : -unfoldRad);
+
+      const vpPts = vertices.map(v => new THREE.Vector3(v.x, v.y, 0));
+      const hpPts0 = vertices.map(v => new THREE.Vector3(v.x, 0, v.z));
+      const hpPtsRot = hpPts0.map(v => v.clone().applyMatrix4(hpRotMat));
+      const ppPts0 = vertices.map(v => new THREE.Vector3(0, v.y, v.z));
+      const ppPtsRot = ppPts0.map(v => v.clone().applyMatrix4(ppRotMat));
+
+      // Edge classifications for each view
+      const fvEdges = classifyEdgesForView(obj3D, new THREE.Vector3(0, 0, -1));
+      const tvEdges = classifyEdgesForView(obj3D, new THREE.Vector3(0, -1, 0));
+      const svEdges = classifyEdgesForView(obj3D, new THREE.Vector3(isLHSV ? 1 : -1, 0, 0));
+
+      // Draw Front View (VP)
+      fvEdges.forEach(({ edge: [u, v], visible }) => {
+        if (!visible && !state.showHiddenEdges) return;
+        dynamic3DGroup.add(createSegment3D(vpPts[u], vpPts[v], 1.0, 0x38bdf8, !visible));
+      });
+      vpPts.forEach((p, idx) => {
+        if (state.mode === 'points' || state.mode === 'lines') {
+          dynamic3DGroup.add(createSphere3D(p, 2.1, 0x38bdf8));
+          const lbl = createTextSprite(`${labels[idx].toLowerCase()}'`, '#7dd3fc', 'rgba(15,23,42,0.85)', 24);
+          lbl.position.copy(p).add(new THREE.Vector3(0, 5.5, 1));
+          dynamic3DGroup.add(lbl);
+        }
+      });
+
+      // Draw Top View (HP rotated)
+      tvEdges.forEach(({ edge: [u, v], visible }) => {
+        if (!visible && !state.showHiddenEdges) return;
+        dynamic3DGroup.add(createSegment3D(hpPtsRot[u], hpPtsRot[v], 1.0, 0x34d399, !visible));
+      });
+      hpPtsRot.forEach((p, idx) => {
+        if (state.mode === 'points' || state.mode === 'lines') {
+          dynamic3DGroup.add(createSphere3D(p, 2.1, 0x34d399));
+          const lbl = createTextSprite(labels[idx].toLowerCase(), '#6ee7b7', 'rgba(15,23,42,0.85)', 24);
+          lbl.position.copy(p).add(new THREE.Vector3(0, -5, 2));
+          dynamic3DGroup.add(lbl);
+        }
+      });
+
+      // Draw Side/Profile View (PP rotated)
+      svEdges.forEach(({ edge: [u, v], visible }) => {
+        if (!visible && !state.showHiddenEdges) return;
+        dynamic3DGroup.add(createSegment3D(ppPtsRot[u], ppPtsRot[v], 1.0, 0xc084fc, !visible));
+      });
+      ppPtsRot.forEach((p, idx) => {
+        if (state.mode === 'points' || state.mode === 'lines') {
+          dynamic3DGroup.add(createSphere3D(p, 2.1, 0xc084fc));
+          const lbl = createTextSprite(`${labels[idx].toLowerCase()}''`, '#e9d5ff', 'rgba(15,23,42,0.85)', 24);
+          lbl.position.copy(p).add(new THREE.Vector3(isLHSV ? 5 : -5, 5.5, 1));
+          dynamic3DGroup.add(lbl);
+        }
+      });
+
+      // Projection Rays in 3D (for Points & Lines, or key vertices)
+      if (state.showMiterAndRays && state.unfoldDeg < 85 && (state.mode === 'points' || state.mode === 'lines')) {
+        vertices.forEach((v, i) => {
+          dynamic3DGroup.add(createSegment3D(v, vpPts[i], 0.4, 0x38bdf8, true));
+          dynamic3DGroup.add(createSegment3D(v, hpPts0[i], 0.4, 0x34d399, true));
+          dynamic3DGroup.add(createSegment3D(v, ppPts0[i], 0.4, 0xc084fc, true));
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. 3D ORBIT & TOUCH CONTROLS
+    // =========================================================================
+    const orbit = {
+      theta: -0.58,
+      phi: 1.06,
+      radius: 275,
+      target: new THREE.Vector3(-25, 25, 25),
+      isDragging: false,
+      prevX: 0,
+      prevY: 0
+    };
+
+    function updateCameraFromOrbit() {
+      orbit.phi = Math.max(0.15, Math.min(Math.PI - 0.15, orbit.phi));
+      orbit.radius = Math.max(110, Math.min(520, orbit.radius));
+      camera.position.x = orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+      camera.position.y = orbit.target.y + orbit.radius * Math.cos(orbit.phi);
+      camera.position.z = orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+      camera.lookAt(orbit.target);
+    }
+
+    const domEl = renderer.domElement;
+    domEl.addEventListener('pointerdown', (e) => {
+      orbit.isDragging = true;
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+      domEl.setPointerCapture(e.pointerId);
+    });
+    domEl.addEventListener('pointermove', (e) => {
+      if (!orbit.isDragging) return;
+      orbit.theta -= (e.clientX - orbit.prevX) * 0.0075;
+      orbit.phi -= (e.clientY - orbit.prevY) * 0.0075;
+      orbit.prevX = e.clientX;
+      orbit.prevY = e.clientY;
+      updateCameraFromOrbit();
+    });
+    domEl.addEventListener('pointerup', (e) => {
+      orbit.isDragging = false;
+      domEl.releasePointerCapture(e.pointerId);
+    });
+    domEl.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      orbit.radius += e.deltaY * 0.18;
+      updateCameraFromOrbit();
+    }, { passive: false });
+
+    document.getElementById('camIsoBtn').addEventListener('click', () => {
+      const isLHSV = state.sideView === 'LHSV';
+      orbit.theta = isLHSV ? -0.58 : 0.58;
+      orbit.phi = 1.06;
+      orbit.radius = 275;
+      orbit.target.set(isLHSV ? -25 : 25, 25, 25);
+      updateCameraFromOrbit();
+    });
+    document.getElementById('camFrontBtn').addEventListener('click', () => {
+      const isLHSV = state.sideView === 'LHSV';
+      orbit.theta = 0;
+      orbit.phi = Math.PI / 2 - 0.02;
+      orbit.radius = 250;
+      orbit.target.set(isLHSV ? -35 : 35, 35, 0);
+      updateCameraFromOrbit();
+    });
+    document.getElementById('camTopBtn').addEventListener('click', () => {
+      const isLHSV = state.sideView === 'LHSV';
+      orbit.theta = 0;
+      orbit.phi = 0.16;
+      orbit.radius = 260;
+      orbit.target.set(isLHSV ? -35 : 35, 0, 35);
+      updateCameraFromOrbit();
+    });
+    document.getElementById('camSideBtn').addEventListener('click', () => {
+      const isLHSV = state.sideView === 'LHSV';
+      orbit.theta = isLHSV ? -Math.PI / 2 + 0.03 : Math.PI / 2 - 0.03;
+      orbit.phi = Math.PI / 2 - 0.02;
+      orbit.radius = 250;
+      orbit.target.set(0, 35, 35);
+      updateCameraFromOrbit();
+    });
+
+    // =========================================================================
+    // 5. 2D ORTHOGRAPHIC DRAFTING SHEET WITH ISO DIMENSIONING & 45° MITER LINE
+    // =========================================================================
+    const orthoCanvas = document.getElementById('orthoCanvas');
+    const twoDContainer = document.getElementById('twoDContainer');
+    const ctx = orthoCanvas.getContext('2d');
+
+    function resize2DCanvas() {
+      const rect = twoDContainer.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      orthoCanvas.width = rect.width * dpr;
+      orthoCanvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw2DSheet();
+    }
+
+    /**
+     * Draws an ISO/CAD engineering linear dimension with extension lines,
+     * filled arrowheads, and centered numeric label.
+     */
+    function drawISODimension(x1, y1, x2, y2, offsetPx, text, color = '#94a3b8') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+
+      // Unit direction and perpendicular normal
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy;
+      const ny = ux;
+
+      const ox = nx * offsetPx;
+      const oy = ny * offsetPx;
+      const extOvershoot = offsetPx >= 0 ? 4 : -4;
+
+      const p1x = x1 + ox, p1y = y1 + oy;
+      const p2x = x2 + ox, p2y = y2 + oy;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1;
+
+      // Extension lines
+      ctx.beginPath();
+      ctx.moveTo(x1 + nx * (offsetPx >= 0 ? 2 : -2), y1 + ny * (offsetPx >= 0 ? 2 : -2));
+      ctx.lineTo(p1x + nx * extOvershoot, p1y + ny * extOvershoot);
+      ctx.moveTo(x2 + nx * (offsetPx >= 0 ? 2 : -2), y2 + ny * (offsetPx >= 0 ? 2 : -2));
+      ctx.lineTo(p2x + nx * extOvershoot, p2y + ny * extOvershoot);
+      ctx.stroke();
+
+      // Dimension line
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(p2x, p2y);
+      ctx.stroke();
+
+      // Arrowheads
+      const arrowLen = 6;
+      const arrowHalfW = 2.2;
+      function drawArrow(tipX, tipY, dirX, dirY) {
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - dirX * arrowLen + dirY * arrowHalfW, tipY - dirY * arrowLen - dirX * arrowHalfW);
+        ctx.lineTo(tipX - dirX * arrowLen - dirY * arrowHalfW, tipY - dirY * arrowLen + dirX * arrowHalfW);
+        ctx.closePath();
+        ctx.fill();
+      }
+      drawArrow(p1x, p1y, -ux, -uy);
+      drawArrow(p2x, p2y, ux, uy);
+
+      // Text badge
+      const mx = (p1x + p2x) / 2;
+      const my = (p1y + p2y) / 2;
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      const tw = ctx.measureText(text).width;
+      ctx.fillStyle = 'rgba(8, 13, 25, 0.9)';
+      ctx.fillRect(mx - tw / 2 - 3, my - 6.5, tw + 6, 13);
+
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, mx, my);
+      ctx.restore();
+    }
+
+    function drawAngleArc2D(vx, vy, startAng, endAng, radius, color, labelText) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.4;
+      ctx.arc(vx, vy, radius, startAng, endAng, startAng > endAng);
+      ctx.stroke();
+
+      const midAng = (startAng + endAng) / 2;
+      const lx = vx + (radius + 14) * Math.cos(midAng);
+      const ly = vy + (radius + 14) * Math.sin(midAng);
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(labelText, lx, ly);
+      ctx.restore();
+    }
+
+    /**
+     * Renders the complete 2D Orthographic Drafting Sheet:
+     * - XY and X1Y1 reference axes
+     * - 45-degree miter line & projector rays
+     * - Front View (VP), Top View (HP), and Profile/Side View (PP)
+     * - Stage-1 auxiliary locus lines & points (b₁, b₁')
+     * - ISO engineering dimensions
+     */
+    function draw2DSheet() {
+      const w = twoDContainer.clientWidth;
+      const h = twoDContainer.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      ctx.clearRect(0, 0, w, h);
+
+      const isLHSV = state.sideView === 'LHSV';
+      const obj3D = buildActiveObject3D();
+      const { vertices, labels, faces } = obj3D;
+
+      // Dynamic scale & origin placement so VP, HP, and PP fit comfortably on mobile & desktop
+      const scale = Math.max(1.35, Math.min(w / 245, h / 225, 2.5));
+      const originX = isLHSV ? w * 0.56 : w * 0.44;
+      const originY = h * 0.50;
+
+      // 0. Calibrated X & Y Millimeter Drafting Scales (Ruler Ticks + Labels)
+      if (state.showScale) {
+        ctx.save();
+        const minorStep = 5;  // 5 mm minor ticks
+        const majorStep = 10; // 10 mm major ticks with numeric labels
+
+        // Top & Left Drafting Border Ruler Strips
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.fillRect(0, 0, w, 17);
+        ctx.fillRect(0, 17, 24, h - 17);
+        ctx.strokeStyle = 'rgba(71, 85, 105, 0.6)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, 17);
+        ctx.lineTo(w, 17);
+        ctx.moveTo(24, 0);
+        ctx.lineTo(24, h);
+        ctx.stroke();
+
+        ctx.font = '600 8.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#94a3b8';
+
+        // Horizontal X-Scale (measured in mm from X1Y1 origin)
+        const maxMMLeft = Math.floor((originX - 28) / scale);
+        const maxMMRight = Math.floor((w - 16 - originX) / scale);
+        for (let mm = -Math.floor(maxMMLeft / minorStep) * minorStep; mm <= maxMMRight; mm += minorStep) {
+          const px = originX + mm * scale;
+          if (px < 26 || px > w - 12) continue;
+          const isMajor = mm % majorStep === 0;
+          const isZero = mm === 0;
+
+          // Top border ruler ticks
+          ctx.strokeStyle = isZero ? '#fb7185' : isMajor ? '#94a3b8' : 'rgba(148, 163, 184, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(px, 17);
+          ctx.lineTo(px, isMajor ? 10 : 13.5);
+          ctx.stroke();
+
+          // Subtle tick marks directly along XY reference line
+          ctx.strokeStyle = isZero ? '#fb7185' : isMajor ? 'rgba(244, 63, 94, 0.75)' : 'rgba(244, 63, 94, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(px, originY - (isMajor ? 3.5 : 2));
+          ctx.lineTo(px, originY + (isMajor ? 3.5 : 2));
+          ctx.stroke();
+
+          if (isMajor && Math.abs(mm) % 20 === 0) {
+            ctx.fillStyle = isZero ? '#fb7185' : '#94a3b8';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${Math.abs(mm)}`, px, 8.5);
+          }
+        }
+
+        // Vertical Y-Scale (measured in mm from XY origin)
+        const maxMMUp = Math.floor((originY - 22) / scale);
+        const maxMMDown = Math.floor((h - 14 - originY) / scale);
+        for (let mm = -Math.floor(maxMMUp / minorStep) * minorStep; mm <= maxMMDown; mm += minorStep) {
+          const py = originY + mm * scale;
+          if (py < 20 || py > h - 10) continue;
+          const isMajor = mm % majorStep === 0;
+          const isZero = mm === 0;
+
+          // Left border ruler ticks
+          ctx.strokeStyle = isZero ? '#fb7185' : isMajor ? '#94a3b8' : 'rgba(148, 163, 184, 0.4)';
+          ctx.beginPath();
+          ctx.moveTo(24, py);
+          ctx.lineTo(isMajor ? 16 : 20, py);
+          ctx.stroke();
+
+          // Subtle tick marks directly along X1Y1 reference line
+          ctx.strokeStyle = isZero ? '#fb7185' : isMajor ? 'rgba(244, 63, 94, 0.75)' : 'rgba(244, 63, 94, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(originX - (isMajor ? 3.5 : 2), py);
+          ctx.lineTo(originX + (isMajor ? 3.5 : 2), py);
+          ctx.stroke();
+
+          if (isMajor && Math.abs(mm) % 20 === 0) {
+            ctx.fillStyle = isZero ? '#fb7185' : '#94a3b8';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${Math.abs(mm)}`, 14.5, py);
+          }
+        }
+
+        // Corner unit badge ("mm") & Scale Ratio indicator
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('mm', 12, 9);
+
+        const ratioPct = Math.round((scale / 2.0) * 100);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(w - 94, h - 20, 86, 15);
+        ctx.fillStyle = '#38bdf8';
+        ctx.textAlign = 'right';
+        ctx.fillText(`SCALE 1:${(2.0 / scale).toFixed(1)} (${ratioPct}%)`, w - 12, h - 12);
+        ctx.restore();
+      }
+
+      // 1. Draw Reference Lines XY (horizontal) & X1Y1 (vertical)
+      ctx.save();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(state.showScale ? 26 : 16, originY);
+      ctx.lineTo(w - 16, originY);
+      ctx.moveTo(originX, state.showScale ? 19 : 16);
+      ctx.lineTo(originX, h - 16);
+      ctx.stroke();
+
+      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#fb7185';
+      ctx.fillText('X', state.showScale ? 29 : 20, originY - 7);
+      ctx.fillText('Y', w - 28, originY - 7);
+      ctx.fillText('X₁', originX + 6, state.showScale ? 29 : 26);
+      ctx.fillText('Y₁', originX + 6, h - 18);
+
+      // Quadrant / Plane watermark tags
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.fillText('VP (Front View)', isLHSV ? (state.showScale ? 32 : 24) : originX + 14, state.showScale ? 30 : 28);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.55)';
+      ctx.fillText('HP (Top View)', isLHSV ? (state.showScale ? 32 : 24) : originX + 14, h - 22);
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.65)';
+      ctx.fillText(isLHSV ? 'RPP (LHSV)' : 'LPP (RHSV)', isLHSV ? originX + 14 : (state.showScale ? 32 : 24), state.showScale ? 30 : 28);
+      ctx.restore();
+
+      // 2. 45-degree Miter Line in the lower side quadrant
+      if (state.showMiterAndRays) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([5, 4]);
+        const miterLen = Math.min(w * 0.36, h * 0.42);
+        const mxEnd = isLHSV ? originX + miterLen : originX - miterLen;
+        const myEnd = originY + miterLen;
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(mxEnd, myEnd);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.font = '600 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.75)';
+        ctx.fillText('45°', isLHSV ? originX + 26 : originX - 42, originY + 18);
+        ctx.restore();
+      }
+
+      // Compute 2D coordinates on drafting sheet for every vertex:
+      // FV (on VP): (originX + v.x * scale, originY - v.y * scale)
+      // TV (on HP): (originX + v.x * scale, originY + v.z * scale)
+      // SV (on PP): (originX + (isLHSV ? +v.z : -v.z) * scale, originY - v.y * scale)
+      const fvPts = vertices.map(v => ({
+        x: originX + v.x * scale,
+        y: originY - v.y * scale
+      }));
+      const tvPts = vertices.map(v => ({
+        x: originX + v.x * scale,
+        y: originY + v.z * scale
+      }));
+      const svPts = vertices.map(v => ({
+        x: originX + (isLHSV ? v.z : -v.z) * scale,
+        y: originY - v.y * scale
+      }));
+
+      // 3. Projection Rays & 45-degree Miter Transfer Lines
+      if (state.showMiterAndRays) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.lineWidth = 0.95;
+        ctx.setLineDash([3, 3]);
+
+        vertices.forEach((_, i) => {
+          if (vertices.length > 10 && i % 4 !== 0 && i !== vertices.length - 1) return;
+          const fv = fvPts[i], tv = tvPts[i], sv = svPts[i];
+          const miterTurnX = isLHSV ? originX + (tv.y - originY) : originX - (tv.y - originY);
+
+          ctx.beginPath();
+          // Vertical projector between FV and TV
+          ctx.moveTo(fv.x, fv.y);
+          ctx.lineTo(tv.x, tv.y);
+          // Horizontal projector from TV to 45° miter line
+          ctx.moveTo(tv.x, tv.y);
+          ctx.lineTo(miterTurnX, tv.y);
+          // Vertical projector from 45° miter line up to SV
+          ctx.lineTo(sv.x, sv.y);
+          // Horizontal projector between FV and SV
+          ctx.moveTo(fv.x, fv.y);
+          ctx.lineTo(sv.x, sv.y);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Helper to render filled faces & visible/hidden edges for a 2D view
+      function renderProjectedView(pts2D, viewDir, strokeColor, fillColor) {
+        if (faces && faces.length > 0) {
+          ctx.save();
+          ctx.fillStyle = fillColor;
+          faces.forEach(f => {
+            if (f.length < 3) return;
+            ctx.beginPath();
+            ctx.moveTo(pts2D[f[0]].x, pts2D[f[0]].y);
+            for (let k = 1; k < f.length; k++) {
+              ctx.lineTo(pts2D[f[k]].x, pts2D[f[k]].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+          });
+          ctx.restore();
+        }
+
+        const classified = classifyEdgesForView(obj3D, viewDir);
+        // Draw hidden edges first
+        classified.forEach(({ edge: [u, v], visible }) => {
+          if (visible || !state.showHiddenEdges) return;
+          ctx.save();
+          ctx.strokeStyle = strokeColor;
+          ctx.globalAlpha = 0.48;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pts2D[u].x, pts2D[u].y);
+          ctx.lineTo(pts2D[v].x, pts2D[v].y);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Draw visible edges on top
+        classified.forEach(({ edge: [u, v], visible }) => {
+          if (!visible) return;
+          ctx.save();
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(pts2D[u].x, pts2D[u].y);
+          ctx.lineTo(pts2D[v].x, pts2D[v].y);
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // 4. Render Front View (VP), Top View (HP), and Side/Profile View (PP)
+      renderProjectedView(fvPts, new THREE.Vector3(0, 0, -1), '#38bdf8', 'rgba(56, 189, 248, 0.12)');
+      renderProjectedView(tvPts, new THREE.Vector3(0, -1, 0), '#34d399', 'rgba(52, 211, 153, 0.12)');
+      renderProjectedView(svPts, new THREE.Vector3(isLHSV ? 1 : -1, 0, 0), '#c084fc', 'rgba(192, 132, 252, 0.12)');
+
+      // Vertex Dots & Labels for Points and Lines (Standard Nomenclature: a', a, a'')
+      if (state.mode === 'points' || state.mode === 'lines') {
+        vertices.forEach((_, i) => {
+          const baseLbl = labels[i].toLowerCase();
+          [
+            { pt: fvPts[i], lbl: `${baseLbl}'`, col: '#38bdf8', ox: -10, oy: -9 },
+            { pt: tvPts[i], lbl: baseLbl, col: '#34d399', ox: -10, oy: 13 },
+            { pt: svPts[i], lbl: `${baseLbl}''`, col: '#c084fc', ox: isLHSV ? 11 : -11, oy: -9 }
+          ].forEach(item => {
+            ctx.save();
+            ctx.fillStyle = item.col;
+            ctx.beginPath();
+            ctx.arc(item.pt.x, item.pt.y, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(item.lbl, item.pt.x + item.ox, item.pt.y + item.oy);
+            ctx.restore();
+          });
+        });
+      } else {
+        // Vertex labels for Surfaces & Solids (first few key vertices so canvas stays clean)
+        vertices.forEach((_, i) => {
+          if (!labels[i]) return;
+          if (vertices.length > 10 && i % 2 !== 0 && i !== vertices.length - 1) return;
+          const baseLbl = labels[i].toLowerCase();
+          ctx.save();
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = 'rgba(125, 211, 252, 0.9)';
+          ctx.fillText(`${baseLbl}'`, fvPts[i].x + 4, fvPts[i].y - 4);
+          ctx.fillStyle = 'rgba(110, 231, 183, 0.9)';
+          ctx.fillText(baseLbl, tvPts[i].x + 4, tvPts[i].y + 10);
+          ctx.fillStyle = 'rgba(216, 180, 254, 0.9)';
+          ctx.fillText(`${baseLbl}''`, svPts[i].x + (isLHSV ? 5 : -14), svPts[i].y - 4);
+          ctx.restore();
+        });
+      }
+
+      // 4B. STAGE-1 AUXILIARY VIEWS & LOCUS LINES (Subscript ₁: b₁, b₁')
+      if (state.showStage1 && state.mode === 'lines') {
+        const { L, theta, phi, endBNearerVP, vDir, hDir } = state.line;
+        const fvA = fvPts[0], fvB = fvPts[1];
+        const tvA = tvPts[0], tvB = tvPts[1];
+        const tRad = THREE.MathUtils.degToRad(theta);
+        const pRad = THREE.MathUtils.degToRad(phi);
+        const dirTheta = vDir === 'below' ? 1 : -1;
+        const hSign = hDir === 'behind' ? -1 : 1;
+        const dirPhi = (endBNearerVP ? -hSign : hSign);
+
+        // Stage 1A: Assume line parallel to VP & inclined at θ to HP ->
+        // FV shows True Length a'b₁' at angle θ, TV shows a b₁ parallel to XY!
+        const b1Prime = {
+          x: fvA.x + L * Math.cos(tRad) * scale,
+          y: fvA.y + dirTheta * L * Math.sin(tRad) * scale
+        };
+        const b1 = {
+          x: b1Prime.x,
+          y: tvA.y
+        };
+
+        // Stage 1B: Assume line parallel to HP & inclined at φ to VP ->
+        // TV shows True Length a b₂ at angle φ, FV shows a' b₂' parallel to XY!
+        const b2 = {
+          x: tvA.x + L * Math.cos(pRad) * scale,
+          y: tvA.y + dirPhi * L * Math.sin(pRad) * scale
+        };
+        const b2Prime = {
+          x: b2.x,
+          y: fvA.y
+        };
+
+        ctx.save();
+        // Horizontal Locus Lines through B in FV (Locus of b') and TV (Locus of b)
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.55)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([5, 3]);
+
+        if (theta > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.min(fvA.x, b1Prime.x) - 10, b1Prime.y);
+          ctx.lineTo(Math.max(fvB.x, b1Prime.x) + 32, b1Prime.y);
+          ctx.stroke();
+
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fb7185';
+          ctx.fillText("Locus of b'", Math.max(fvB.x, b1Prime.x) + 6, b1Prime.y - 5);
+        }
+
+        if (phi > 0) {
+          ctx.beginPath();
+          ctx.moveTo(Math.min(tvA.x, b2.x) - 10, b2.y);
+          ctx.lineTo(Math.max(tvB.x, b2.x) + 32, b2.y);
+          ctx.stroke();
+
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#fb7185';
+          ctx.fillText('Locus of b', Math.max(tvB.x, b2.x) + 6, b2.y + (dirPhi > 0 ? 10 : -5));
+        }
+
+        // Draw Stage-1 True Length segments (a'b₁' and a b₁ / a b₂)
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.78)';
+        ctx.lineWidth = 1.4;
+
+        if (phi > 0 && theta > 0) {
+          // Draw a'b₁' (True Length in FV)
+          ctx.beginPath();
+          ctx.moveTo(fvA.x, fvA.y);
+          ctx.lineTo(b1Prime.x, b1Prime.y);
+          // Vertical projector down to b₁
+          ctx.lineTo(b1.x, b1.y);
+          ctx.stroke();
+
+          // Rotation arc in TV from b₁ (radius = ab₁) to final b on Locus of b
+          const rTV = Math.hypot(b1.x - tvA.x, b1.y - tvA.y);
+          const angFinalTV = Math.atan2(tvB.y - tvA.y, tvB.x - tvA.x);
+          if (rTV > 4) {
+            ctx.beginPath();
+            ctx.arc(tvA.x, tvA.y, rTV, Math.min(0, angFinalTV), Math.max(0, angFinalTV));
+            ctx.stroke();
+          }
+
+          // Draw a b₂ (True Length in TV)
+          ctx.beginPath();
+          ctx.moveTo(tvA.x, tvA.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.lineTo(b2Prime.x, b2Prime.y);
+          ctx.stroke();
+
+          // Rotation arc in FV from b₂' (radius = a'b₂') to final b' on Locus of b'
+          const rFV = Math.hypot(b2Prime.x - fvA.x, b2Prime.y - fvA.y);
+          const angFinalFV = Math.atan2(fvB.y - fvA.y, fvB.x - fvA.x);
+          if (rFV > 4) {
+            ctx.beginPath();
+            ctx.arc(fvA.x, fvA.y, rFV, Math.min(0, angFinalFV), Math.max(0, angFinalFV));
+            ctx.stroke();
+          }
+
+          // Plot & label Stage-1 points b₁', b₁, b₂, b₂'
+          [
+            { p: b1Prime, lbl: "b₁' (TL)", ox: 6, oy: -6 },
+            { p: b1, lbl: 'b₁', ox: 6, oy: 11 },
+            { p: b2, lbl: 'b₂ (TL)', ox: 6, oy: dirPhi > 0 ? 11 : -6 },
+            { p: b2Prime, lbl: "b₂'", ox: 6, oy: -6 }
+          ].forEach(ptObj => {
+            ctx.fillStyle = '#fb7185';
+            ctx.beginPath();
+            ctx.arc(ptObj.p.x, ptObj.p.y, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(ptObj.lbl, ptObj.p.x + ptObj.ox, ptObj.p.y + ptObj.oy);
+          });
+        }
+        ctx.restore();
+      }
+
+      if (state.showStage1 && (state.mode === 'surfaces' || state.mode === 'solids')) {
+        // Draw Stage-1 True Shape / Axis reference footprint (a₁, b₁, c₁...) when parallel to HP
+        const objStage1 = buildStage1Reference2D();
+        if (objStage1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.52)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 3]);
+          objStage1.edges.forEach(([u, v]) => {
+            const p1 = { x: originX + objStage1.vertices[u].x * scale, y: originY + objStage1.vertices[u].z * scale };
+            const p2 = { x: originX + objStage1.vertices[v].x * scale, y: originY + objStage1.vertices[v].z * scale };
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          });
+          objStage1.vertices.forEach((v, idx) => {
+            if (!objStage1.labels[idx]) return;
+            const px = originX + v.x * scale;
+            const py = originY + v.z * scale;
+            ctx.fillStyle = '#fb7185';
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.fillText(`${objStage1.labels[idx].toLowerCase()}₁`, px + 3, py + 9);
+          });
+          ctx.restore();
+        }
+      }
+
+      // 5. ISO Engineering Dimensioning ("Dimension Thingy")
+      if (state.showDimensions) {
+        if (state.mode === 'points') {
+          const { x, h: ptH, d } = state.pt;
+          const fv = fvPts[0], tv = tvPts[0], sv = svPts[0];
+          // Height h above HP
+          drawISODimension(fv.x, originY, fv.x, fv.y, isLHSV ? -18 : 18, `h=${ptH}`, '#38bdf8');
+          // Distance d in front of VP
+          drawISODimension(tv.x, originY, tv.x, tv.y, isLHSV ? 18 : -18, `d=${d}`, '#34d399');
+          // Distance x from PP
+          drawISODimension(originX, fv.y, fv.x, fv.y, -16, `x=${x}`, '#fbbf24');
+          // Transferred depth d in Profile View
+          drawISODimension(originX, sv.y, sv.x, sv.y, -16, `d=${d}`, '#c084fc');
+        }
+        else if (state.mode === 'lines') {
+          const fvA = fvPts[0], fvB = fvPts[1];
+          const tvA = tvPts[0], tvB = tvPts[1];
+          const svA = svPts[0], svB = svPts[1];
+
+          const fvLen = Math.hypot(vertices[1].x - vertices[0].x, vertices[1].y - vertices[0].y);
+          const tvLen = Math.hypot(vertices[1].x - vertices[0].x, vertices[1].z - vertices[0].z);
+          const svLen = Math.hypot(vertices[1].z - vertices[0].z, vertices[1].y - vertices[0].y);
+
+          // Apparent / True Lengths along each projected segment
+          drawISODimension(fvA.x, fvA.y, fvB.x, fvB.y, -16, `${state.line.phi === 0 ? 'TL=' : "a'b'="}${fvLen.toFixed(1)}`, '#38bdf8');
+          drawISODimension(tvA.x, tvA.y, tvB.x, tvB.y, 16, `${state.line.theta === 0 ? 'TL=' : 'ab='}${tvLen.toFixed(1)}`, '#34d399');
+          if (svLen > 6) {
+            drawISODimension(svA.x, svA.y, svB.x, svB.y, isLHSV ? 16 : -16, `${svLen.toFixed(1)}`, '#c084fc');
+          }
+
+          // End A height h & depth d
+          drawISODimension(fvA.x, originY, fvA.x, fvA.y, -16, `h=${state.line.h}`, '#94a3b8');
+          drawISODimension(tvA.x, originY, tvA.x, tvA.y, 16, `d=${state.line.d}`, '#94a3b8');
+
+          // Angle arcs in FV and TV
+          const dxPx = fvB.x - fvA.x;
+          const dyPx = fvB.y - fvA.y;
+          const dzPx = tvB.y - tvA.y;
+          if (dxPx > 12 && Math.abs(dyPx) > 4) {
+            const angFV = Math.atan2(dyPx, dxPx);
+            const lblFV = state.line.phi === 0 ? `θ=${state.line.theta}°` : `α=${THREE.MathUtils.radToDeg(Math.abs(angFV)).toFixed(1)}°`;
+            drawAngleArc2D(fvA.x, fvA.y, Math.min(0, angFV), Math.max(0, angFV), 22, state.line.phi === 0 ? '#fbbf24' : '#f472b6', lblFV);
+          }
+          if (dxPx > 12 && Math.abs(dzPx) > 4) {
+            const angTV = Math.atan2(dzPx, dxPx);
+            const lblTV = state.line.theta === 0 ? `φ=${state.line.phi}°` : `β=${THREE.MathUtils.radToDeg(Math.abs(angTV)).toFixed(1)}°`;
+            drawAngleArc2D(tvA.x, tvA.y, Math.min(0, angTV), Math.max(0, angTV), 22, state.line.theta === 0 ? '#fbbf24' : '#f472b6', lblTV);
+          }
+        }
+        else if (state.mode === 'surfaces' || state.mode === 'solids') {
+          const isSurf = state.mode === 'surfaces';
+          const hVal = isSurf ? state.surface.h : state.solid.h;
+          const dVal = isSurf ? state.surface.d : state.solid.d;
+          const minYfv = Math.min(...fvPts.map(p => p.y));
+          const maxYfv = Math.max(...fvPts.map(p => p.y));
+          const minXfv = Math.min(...fvPts.map(p => p.x));
+          const minYtv = Math.min(...tvPts.map(p => p.y));
+
+          if (hVal > 0) {
+            drawISODimension(minXfv, originY, minXfv, maxYfv, -14, `h=${hVal}`, '#94a3b8');
+          }
+          if (dVal > 0) {
+            drawISODimension(minXfv, originY, minXfv, minYtv, 14, `d=${dVal}`, '#94a3b8');
+          }
+          const spanPx = Math.abs(maxYfv - minYfv);
+          if (spanPx > 12) {
+            const totalH = Math.round(spanPx / scale);
+            drawISODimension(minXfv, maxYfv, minXfv, minYfv, -18, `H=${totalH}`, '#38bdf8');
+          }
+        }
+      }
+    }
+
+    // Helper for Stage-1 True Shape Footprint (when θ=0, φ=0) in Surfaces/Solids
+    function buildStage1Reference2D() {
+      const savedTheta = state.mode === 'surfaces' ? state.surface.theta : state.solid.theta;
+      const savedPhi = state.mode === 'surfaces' ? state.surface.phi : state.solid.phi;
+      if (savedTheta === 0 && savedPhi === 0) return null;
+
+      if (state.mode === 'surfaces') {
+        state.surface.theta = 0;
+        state.surface.phi = 0;
+        const res = buildActiveObject3D();
+        state.surface.theta = savedTheta;
+        state.surface.phi = savedPhi;
+        return res;
+      } else if (state.mode === 'solids') {
+        state.solid.theta = 0;
+        state.solid.phi = 0;
+        const res = buildActiveObject3D();
+        state.solid.theta = savedTheta;
+        state.solid.phi = savedPhi;
+        return res;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC CONTROLS, PROBLEM BUILDER, SLIDERS, METRICS & MOBILE LAYOUT
+    // =========================================================================
+    const subTypeContainer = document.getElementById('subTypeContainer');
+    const slidersGrid = document.getElementById('slidersGrid');
+    const metricsGrid = document.getElementById('metricsGrid');
+    const problemSentenceContainer = document.getElementById('problemSentenceContainer');
+
+    function createSliderHTML(id, label, symbol, value, min, max, unit) {
+      return `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs">
+            <label for="${id}" class="text-slate-300 font-medium">${label} (<span class="font-mono text-sky-400">${symbol}</span>)</label>
+            <span id="${id}_val" class="font-mono font-semibold text-amber-300">${value}${unit}</span>
+          </div>
+          <input id="${id}" type="range" min="${min}" max="${max}" step="1" value="${value}" class="w-full">
+        </div>
+      `;
+    }
+
+    function renderProblemSentence() {
+      const ppSelectHTML = `
+        <select id="ps_pp_select" class="prob-select">
+          <option value="RHSV" ${state.sideView === 'RHSV' ? 'selected' : ''}>from Left PP</option>
+          <option value="LHSV" ${state.sideView === 'LHSV' ? 'selected' : ''}>from Right PP</option>
+        </select>
+      `;
+
+      if (state.mode === 'points') {
+        const { x, h, vDir, d, hDir } = state.pt;
+        problemSentenceContainer.innerHTML = `
+          <span>Draw the projections of a <strong>Point P</strong> situated</span>
+          <input type="number" id="ps_pt_h" value="${h}" min="0" max="85" class="prob-input"> <span>mm</span>
+          <select id="ps_pt_vDir" class="prob-select">
+            <option value="above" ${vDir === 'above' ? 'selected' : ''}>above HP</option>
+            <option value="below" ${vDir === 'below' ? 'selected' : ''}>below HP</option>
+          </select><span>,</span>
+          <input type="number" id="ps_pt_d" value="${d}" min="0" max="85" class="prob-input"> <span>mm</span>
+          <select id="ps_pt_hDir" class="prob-select">
+            <option value="infront" ${hDir === 'infront' ? 'selected' : ''}>in front of VP</option>
+            <option value="behind" ${hDir === 'behind' ? 'selected' : ''}>behind VP</option>
+          </select><span>, and</span>
+          <input type="number" id="ps_pt_x" value="${x}" min="5" max="95" class="prob-input"> <span>mm</span> ${ppSelectHTML}<span>.</span>
+        `;
+        ['h', 'd', 'x'].forEach(k => {
+          document.getElementById(`ps_pt_${k}`).addEventListener('input', (e) => {
+            state.pt[k] = Math.max(0, Math.min(95, Number(e.target.value) || 0));
+            renderModeControls(false);
+            updateAll();
+          });
+        });
+        document.getElementById('ps_pt_vDir').addEventListener('change', (e) => { state.pt.vDir = e.target.value; renderModeControls(false); updateAll(); });
+        document.getElementById('ps_pt_hDir').addEventListener('change', (e) => { state.pt.hDir = e.target.value; renderModeControls(false); updateAll(); });
+      }
+      else if (state.mode === 'lines') {
+        const { L, theta, phi, h, vDir, d, hDir, x, endBNearerVP } = state.line;
+        problemSentenceContainer.innerHTML = `
+          <span>A line <strong>AB</strong> of true length</span>
+          <input type="number" id="ps_ln_L" value="${L}" min="20" max="90" class="prob-input"> <span>mm is inclined at</span>
+          <input type="number" id="ps_ln_theta" value="${theta}" min="0" max="90" class="prob-input"><span>° to HP and</span>
+          <input type="number" id="ps_ln_phi" value="${phi}" min="0" max="90" class="prob-input"><span>° to VP. Left end <strong>A</strong> is</span>
+          <input type="number" id="ps_ln_h" value="${h}" min="0" max="60" class="prob-input"> <span>mm</span>
+          <select id="ps_ln_vDir" class="prob-select">
+            <option value="above" ${vDir === 'above' ? 'selected' : ''}>above HP</option>
+            <option value="below" ${vDir === 'below' ? 'selected' : ''}>below HP</option>
+          </select><span>,</span>
+          <input type="number" id="ps_ln_d" value="${d}" min="0" max="60" class="prob-input"> <span>mm</span>
+          <select id="ps_ln_hDir" class="prob-select">
+            <option value="infront" ${hDir === 'infront' ? 'selected' : ''}>in front of VP</option>
+            <option value="behind" ${hDir === 'behind' ? 'selected' : ''}>behind VP</option>
+          </select><span>, and</span>
+          <input type="number" id="ps_ln_x" value="${x}" min="5" max="60" class="prob-input"> <span>mm</span> ${ppSelectHTML}<span>. Right end <strong>B</strong> is</span>
+          <select id="ps_ln_nearer" class="prob-select">
+            <option value="false" ${!endBNearerVP ? 'selected' : ''}>further from VP</option>
+            <option value="true" ${endBNearerVP ? 'selected' : ''}>nearer to VP</option>
+          </select><span>.</span>
+        `;
+
+        ['L', 'theta', 'phi', 'h', 'd', 'x'].forEach(k => {
+          document.getElementById(`ps_ln_${k}`).addEventListener('input', (e) => {
+            let val = Math.max(0, Number(e.target.value) || 0);
+            if (k === 'L') val = Math.max(15, Math.min(95, val));
+            if (k === 'theta' || k === 'phi') val = Math.min(90, val);
+            state.line[k] = val;
+            if (k === 'theta' && state.line.theta + state.line.phi > 90) state.line.phi = 90 - state.line.theta;
+            if (k === 'phi' && state.line.theta + state.line.phi > 90) state.line.theta = 90 - state.line.phi;
+            state.line.preset = 'custom';
+            renderModeControls(false);
+            updateAll();
+          });
+        });
+        document.getElementById('ps_ln_vDir').addEventListener('change', (e) => { state.line.vDir = e.target.value; renderModeControls(false); updateAll(); });
+        document.getElementById('ps_ln_hDir').addEventListener('change', (e) => { state.line.hDir = e.target.value; renderModeControls(false); updateAll(); });
+        document.getElementById('ps_ln_nearer').addEventListener('change', (e) => {
+          state.line.endBNearerVP = e.target.value === 'true';
+          renderModeControls(false);
+          updateAll();
+        });
+      }
+      else if (state.mode === 'surfaces') {
+        const { shape, size, theta, phi, h, vDir, d, hDir, x } = state.surface;
+        problemSentenceContainer.innerHTML = `
+          <span>A regular <strong class="capitalize">${shape}</strong> lamina of side/dia</span>
+          <input type="number" id="ps_sf_size" value="${size}" min="15" max="45" class="prob-input"> <span>mm has its surface inclined at</span>
+          <input type="number" id="ps_sf_theta" value="${theta}" min="0" max="90" class="prob-input"><span>° to HP and edge inclined at</span>
+          <input type="number" id="ps_sf_phi" value="${phi}" min="0" max="90" class="prob-input"><span>° to VP,</span>
+          <input type="number" id="ps_sf_h" value="${h}" min="0" max="50" class="prob-input"> <span>mm</span>
+          <select id="ps_sf_vDir" class="prob-select">
+            <option value="above" ${vDir === 'above' ? 'selected' : ''}>above HP</option>
+            <option value="below" ${vDir === 'below' ? 'selected' : ''}>below HP</option>
+          </select><span>,</span>
+          <input type="number" id="ps_sf_d" value="${d}" min="0" max="50" class="prob-input"> <span>mm</span>
+          <select id="ps_sf_hDir" class="prob-select">
+            <option value="infront" ${hDir === 'infront' ? 'selected' : ''}>in front of VP</option>
+            <option value="behind" ${hDir === 'behind' ? 'selected' : ''}>behind VP</option>
+          </select><span> &</span>
+          <input type="number" id="ps_sf_x" value="${x}" min="5" max="50" class="prob-input"> <span>mm</span> ${ppSelectHTML}<span>.</span>
+        `;
+        ['size', 'theta', 'phi', 'h', 'd', 'x'].forEach(k => {
+          document.getElementById(`ps_sf_${k}`).addEventListener('input', (e) => {
+            state.surface[k] = Math.max(0, Number(e.target.value) || 0);
+            renderModeControls(false);
+            updateAll();
+          });
+        });
+        document.getElementById('ps_sf_vDir').addEventListener('change', (e) => { state.surface.vDir = e.target.value; renderModeControls(false); updateAll(); });
+        document.getElementById('ps_sf_hDir').addEventListener('change', (e) => { state.surface.hDir = e.target.value; renderModeControls(false); updateAll(); });
+      }
+      else if (state.mode === 'solids') {
+        const { shape, base, height, theta, phi, h, vDir, d, hDir, x } = state.solid;
+        problemSentenceContainer.innerHTML = `
+          <span>A <strong class="uppercase">${shape.replace('_', ' ')}</strong> of base</span>
+          <input type="number" id="ps_so_base" value="${base}" min="18" max="45" class="prob-input"> <span>mm & axis</span>
+          <input type="number" id="ps_so_height" value="${height}" min="20" max="65" class="prob-input"> <span>mm has its axis inclined at</span>
+          <input type="number" id="ps_so_theta" value="${theta}" min="0" max="90" class="prob-input"><span>° to HP and turned</span>
+          <input type="number" id="ps_so_phi" value="${phi}" min="0" max="90" class="prob-input"><span>° to VP,</span>
+          <input type="number" id="ps_so_h" value="${h}" min="0" max="40" class="prob-input"> <span>mm</span>
+          <select id="ps_so_vDir" class="prob-select">
+            <option value="above" ${vDir === 'above' ? 'selected' : ''}>above HP</option>
+            <option value="below" ${vDir === 'below' ? 'selected' : ''}>below HP</option>
+          </select><span>,</span>
+          <input type="number" id="ps_so_d" value="${d}" min="0" max="40" class="prob-input"> <span>mm</span>
+          <select id="ps_so_hDir" class="prob-select">
+            <option value="infront" ${hDir === 'infront' ? 'selected' : ''}>in front of VP</option>
+            <option value="behind" ${hDir === 'behind' ? 'selected' : ''}>behind VP</option>
+          </select><span> &</span>
+          <input type="number" id="ps_so_x" value="${x}" min="5" max="45" class="prob-input"> <span>mm</span> ${ppSelectHTML}<span>.</span>
+        `;
+        ['base', 'height', 'theta', 'phi', 'h', 'd', 'x'].forEach(k => {
+          document.getElementById(`ps_so_${k}`).addEventListener('input', (e) => {
+            state.solid[k] = Math.max(0, Number(e.target.value) || 0);
+            renderModeControls(false);
+            updateAll();
+          });
+        });
+        document.getElementById('ps_so_vDir').addEventListener('change', (e) => { state.solid.vDir = e.target.value; renderModeControls(false); updateAll(); });
+        document.getElementById('ps_so_hDir').addEventListener('change', (e) => { state.solid.hDir = e.target.value; renderModeControls(false); updateAll(); });
+      }
+
+      const ppSelectEl = document.getElementById('ps_pp_select');
+      if (ppSelectEl) {
+        ppSelectEl.addEventListener('change', (e) => {
+          setSideView(e.target.value);
+        });
+      }
+    }
+
+    /**
+     * Renders the mode-specific presets, shape selectors, and interactive sliders,
+     * and keeps the textbook problem statement sentence in sync.
+     */
+    function renderModeControls(rebuildProblem = true) {
+      if (rebuildProblem) {
+        renderProblemSentence();
+      }
+
+      if (state.mode === 'points') {
+        const presets = [
+          { id: 'quad1', label: 'Q1 (Above HP, In Front VP)', vDir: 'above', hDir: 'infront', h: 30, d: 28, x: 35 },
+          { id: 'quad2', label: 'Q2 (Above HP, Behind VP)', vDir: 'above', hDir: 'behind', h: 32, d: 26, x: 35 },
+          { id: 'quad3', label: 'Q3 (Below HP, Behind VP)', vDir: 'below', hDir: 'behind', h: 30, d: 28, x: 35 },
+          { id: 'quad4', label: 'Q4 (Below HP, In Front VP)', vDir: 'below', hDir: 'infront', h: 28, d: 30, x: 35 },
+          { id: 'on_hp', label: 'In HP & In Front VP', vDir: 'above', hDir: 'infront', h: 0, d: 32, x: 35 },
+          { id: 'on_vp', label: 'In VP & Above HP', vDir: 'above', hDir: 'infront', h: 32, d: 0, x: 35 }
+        ];
+
+        subTypeContainer.innerHTML = presets.map(p => `
+          <button data-ptpreset="${p.id}" class="pt-preset-btn px-2 py-1 rounded-md text-[11px] font-medium border transition ${
+            state.pt.preset === p.id
+              ? 'bg-sky-600/25 border-sky-400 text-sky-300 font-semibold'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+          }">${p.label}</button>
+        `).join('');
+
+        document.querySelectorAll('.pt-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const found = presets.find(x => x.id === btn.dataset.ptpreset);
+            if (!found) return;
+            Object.assign(state.pt, { preset: found.id, vDir: found.vDir, hDir: found.hDir, h: found.h, d: found.d, x: found.x });
+            renderModeControls(true);
+            updateAll();
+          });
+        });
+
+        slidersGrid.innerHTML =
+          createSliderHTML('sl_pt_h', state.pt.vDir === 'below' ? 'Below HP' : 'Above HP', 'h', state.pt.h, 0, 80, ' mm') +
+          createSliderHTML('sl_pt_d', state.pt.hDir === 'behind' ? 'Behind VP' : 'In Front VP', 'd', state.pt.d, 0, 80, ' mm') +
+          createSliderHTML('sl_pt_x', 'From Profile Plane', 'x', state.pt.x, 5, 95, ' mm');
+
+        [
+          { id: 'sl_pt_h', key: 'h' },
+          { id: 'sl_pt_d', key: 'd' },
+          { id: 'sl_pt_x', key: 'x' }
+        ].forEach(({ id, key }) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state.pt[key] = Number(e.target.value);
+            state.pt.preset = 'custom';
+            document.getElementById(`${id}_val`).textContent = `${state.pt[key]} mm`;
+            renderProblemSentence();
+            updateAll();
+          });
+        });
+      }
+      else if (state.mode === 'lines') {
+        const presets = [
+          { id: 'par_both', label: 'Parallel HP & VP', theta: 0, phi: 0, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'inc_hp', label: 'Inclined to HP (θ=35°)', theta: 35, phi: 0, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'inc_vp', label: 'Inclined to VP (φ=40°)', theta: 0, phi: 40, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'perp_hp', label: 'Perpendicular to HP', theta: 90, phi: 0, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'perp_vp', label: 'Perpendicular to VP', theta: 0, phi: 90, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'oblique_further', label: 'Oblique (B Further VP)', theta: 30, phi: 40, vDir: 'above', hDir: 'infront', endBNearerVP: false },
+          { id: 'oblique_nearer', label: 'Oblique (B Nearer VP)', theta: 35, phi: 30, vDir: 'above', hDir: 'infront', endBNearerVP: true }
+        ];
+
+        subTypeContainer.innerHTML = presets.map(p => `
+          <button data-lnpreset="${p.id}" class="ln-preset-btn px-2 py-1 rounded-md text-[11px] font-medium border transition ${
+            state.line.preset === p.id
+              ? 'bg-sky-600/25 border-sky-400 text-sky-300 font-semibold'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+          }">${p.label}</button>
+        `).join('');
+
+        document.querySelectorAll('.ln-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const found = presets.find(x => x.id === btn.dataset.lnpreset);
+            if (!found) return;
+            Object.assign(state.line, {
+              preset: found.id,
+              theta: found.theta,
+              phi: found.phi,
+              vDir: found.vDir,
+              hDir: found.hDir,
+              endBNearerVP: found.endBNearerVP
+            });
+            renderModeControls(true);
+            updateAll();
+          });
+        });
+
+        slidersGrid.innerHTML =
+          createSliderHTML('sl_ln_L', 'True Length', 'L', state.line.L, 20, 90, ' mm') +
+          createSliderHTML('sl_ln_theta', 'Inclination to HP', 'θ', state.line.theta, 0, 90, '°') +
+          createSliderHTML('sl_ln_phi', 'Inclination to VP', 'φ', state.line.phi, 0, 90, '°') +
+          createSliderHTML('sl_ln_h', state.line.vDir === 'below' ? 'End A Below HP' : 'End A Above HP', 'h', state.line.h, 0, 55, ' mm') +
+          createSliderHTML('sl_ln_d', state.line.hDir === 'behind' ? 'End A Behind VP' : 'End A In Front VP', 'd', state.line.d, 0, 55, ' mm') +
+          createSliderHTML('sl_ln_x', 'End A From PP', 'x', state.line.x, 5, 55, ' mm');
+
+        [
+          { id: 'sl_ln_L', key: 'L', unit: ' mm' },
+          { id: 'sl_ln_theta', key: 'theta', unit: '°' },
+          { id: 'sl_ln_phi', key: 'phi', unit: '°' },
+          { id: 'sl_ln_h', key: 'h', unit: ' mm' },
+          { id: 'sl_ln_d', key: 'd', unit: ' mm' },
+          { id: 'sl_ln_x', key: 'x', unit: ' mm' }
+        ].forEach(({ id, key, unit }) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            const val = Number(e.target.value);
+            state.line[key] = val;
+            if (key === 'theta' && state.line.theta + state.line.phi > 90) {
+              state.line.phi = 90 - state.line.theta;
+              document.getElementById('sl_ln_phi').value = state.line.phi;
+              document.getElementById('sl_ln_phi_val').textContent = `${state.line.phi}°`;
+            } else if (key === 'phi' && state.line.theta + state.line.phi > 90) {
+              state.line.theta = 90 - state.line.phi;
+              document.getElementById('sl_ln_theta').value = state.line.theta;
+              document.getElementById('sl_ln_theta_val').textContent = `${state.line.theta}°`;
+            }
+            state.line.preset = 'custom';
+            document.getElementById(`${id}_val`).textContent = `${val}${unit}`;
+            renderProblemSentence();
+            updateAll();
+          });
+        });
+      }
+      else if (state.mode === 'surfaces') {
+        const shapes = [
+          { id: 'triangle', label: 'Triangle' },
+          { id: 'square', label: 'Square' },
+          { id: 'pentagon', label: 'Pentagon' },
+          { id: 'hexagon', label: 'Hexagon' },
+          { id: 'circle', label: 'Circle' }
+        ];
+
+        subTypeContainer.innerHTML = shapes.map(s => `
+          <button data-sfshape="${s.id}" class="sf-shape-btn px-2.5 py-1 rounded-md text-[11px] font-medium border transition ${
+            state.surface.shape === s.id
+              ? 'bg-emerald-600/25 border-emerald-400 text-emerald-300 font-semibold'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+          }">${s.label}</button>
+        `).join('');
+
+        document.querySelectorAll('.sf-shape-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.surface.shape = btn.dataset.sfshape;
+            renderModeControls(true);
+            updateAll();
+          });
+        });
+
+        slidersGrid.innerHTML =
+          createSliderHTML('sl_sf_size', 'Side / Diameter', 's', state.surface.size, 16, 44, ' mm') +
+          createSliderHTML('sl_sf_theta', 'Surface Tilt to HP', 'θ', state.surface.theta, 0, 90, '°') +
+          createSliderHTML('sl_sf_phi', 'Edge Angle to VP', 'φ', state.surface.phi, 0, 90, '°') +
+          createSliderHTML('sl_sf_h', state.surface.vDir === 'below' ? 'Below HP' : 'Above HP', 'h', state.surface.h, 0, 45, ' mm') +
+          createSliderHTML('sl_sf_d', state.surface.hDir === 'behind' ? 'Behind VP' : 'In Front VP', 'd', state.surface.d, 0, 45, ' mm') +
+          createSliderHTML('sl_sf_x', 'From Profile Plane', 'x', state.surface.x, 5, 45, ' mm');
+
+        [
+          { id: 'sl_sf_size', key: 'size', unit: ' mm' },
+          { id: 'sl_sf_theta', key: 'theta', unit: '°' },
+          { id: 'sl_sf_phi', key: 'phi', unit: '°' },
+          { id: 'sl_sf_h', key: 'h', unit: ' mm' },
+          { id: 'sl_sf_d', key: 'd', unit: ' mm' },
+          { id: 'sl_sf_x', key: 'x', unit: ' mm' }
+        ].forEach(({ id, key, unit }) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state.surface[key] = Number(e.target.value);
+            document.getElementById(`${id}_val`).textContent = `${state.surface[key]}${unit}`;
+            renderProblemSentence();
+            updateAll();
+          });
+        });
+      }
+      else if (state.mode === 'solids') {
+        const solids = [
+          { id: 'cube', label: 'Cube' },
+          { id: 'sq_prism', label: 'Sq. Prism' },
+          { id: 'pent_prism', label: 'Pent. Prism' },
+          { id: 'sq_pyramid', label: 'Sq. Pyramid' },
+          { id: 'cylinder', label: 'Cylinder' },
+          { id: 'cone', label: 'Cone' }
+        ];
+
+        subTypeContainer.innerHTML = solids.map(s => `
+          <button data-soshape="${s.id}" class="so-shape-btn px-2 py-1 rounded-md text-[11px] font-medium border transition ${
+            state.solid.shape === s.id
+              ? 'bg-purple-600/25 border-purple-400 text-purple-300 font-semibold'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+          }">${s.label}</button>
+        `).join('');
+
+        document.querySelectorAll('.so-shape-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.solid.shape = btn.dataset.soshape;
+            renderModeControls(true);
+            updateAll();
+          });
+        });
+
+        slidersGrid.innerHTML =
+          createSliderHTML('sl_so_base', 'Base Edge / Dia', 'b', state.solid.base, 18, 42, ' mm') +
+          createSliderHTML('sl_so_height', 'Axis Height', 'H', state.solid.height, 22, 62, ' mm') +
+          createSliderHTML('sl_so_theta', 'Axis Tilt to HP', 'θ', state.solid.theta, 0, 90, '°') +
+          createSliderHTML('sl_so_phi', 'Axis Turn to VP', 'φ', state.solid.phi, 0, 90, '°') +
+          createSliderHTML('sl_so_h', state.solid.vDir === 'below' ? 'Base Below HP' : 'Base Above HP', 'h', state.solid.h, 0, 35, ' mm') +
+          createSliderHTML('sl_so_d', state.solid.hDir === 'behind' ? 'Behind VP' : 'In Front VP', 'd', state.solid.d, 0, 35, ' mm');
+
+        [
+          { id: 'sl_so_base', key: 'base', unit: ' mm' },
+          { id: 'sl_so_height', key: 'height', unit: ' mm' },
+          { id: 'sl_so_theta', key: 'theta', unit: '°' },
+          { id: 'sl_so_phi', key: 'phi', unit: '°' },
+          { id: 'sl_so_h', key: 'h', unit: ' mm' },
+          { id: 'sl_so_d', key: 'd', unit: ' mm' }
+        ].forEach(({ id, key, unit }) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state.solid[key] = Number(e.target.value);
+            document.getElementById(`${id}_val`).textContent = `${state.solid[key]}${unit}`;
+            renderProblemSentence();
+            updateAll();
+          });
+        });
+      }
+    }
+
+    function updateMetricsAndGuide() {
+      const isLHSV = state.sideView === 'LHSV';
+      const curObj = state[state.mode === 'points' ? 'pt' : state.mode === 'lines' ? 'line' : state.mode === 'surfaces' ? 'surface' : 'solid'];
+      const qInfo = getQuadrantInfo(curObj.vDir, curObj.hDir);
+
+      document.getElementById('quadrantBadgeHeader').textContent = `${qInfo.label.toUpperCase()} (${curObj.vDir.toUpperCase()} HP • ${curObj.hDir === 'behind' ? 'BEHIND' : 'IN FRONT'} VP)`;
+      document.getElementById('threeViewportTitle').textContent = `3D ${qInfo.label} (VP • HP • PP)`;
+      document.getElementById('sheetHeaderHint').textContent = `${qInfo.label} • ${isLHSV ? 'LHSV on RPP' : 'RHSV on LPP'}`;
+
+      const uDeg = Math.round(state.unfoldDeg);
+      document.getElementById('unfoldBadgeText').textContent =
+        uDeg === 0 ? `0° (${qInfo.label})` : uDeg === 90 ? '90° (2D Sheet)' : `${uDeg}° Unfolding`;
+
+      const guideTitle = document.getElementById('guideTitle');
+      const guideBody = document.getElementById('guideBody');
+      const constraintBadge = document.getElementById('constraintBadge');
+
+      if (state.mode === 'points') {
+        const { x, h, vDir, d, hDir } = state.pt;
+        constraintBadge.textContent = qInfo.label;
+        metricsGrid.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">FV (p' ${vDir === 'below' ? 'below' : 'above'} XY)</div><div class="text-sm font-bold text-sky-400">${h} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">TV (p ${hDir === 'behind' ? 'above' : 'below'} XY)</div><div class="text-sm font-bold text-emerald-400">${d} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">SV (p'' from X₁Y₁)</div><div class="text-sm font-bold text-purple-400">${d} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Dist from PP</div><div class="text-sm font-bold text-amber-400">${x} mm</div></div>
+        `;
+        guideTitle.textContent = `${qInfo.label} Projection Rule`;
+        guideBody.innerHTML = `${qInfo.desc}. When HP rotates 90° clockwise around XY, <strong>Above HP</strong> projects above XY, <strong>Below HP</strong> projects below XY, <strong>In front of VP</strong> rotates below XY, and <strong>Behind VP</strong> rotates above XY.`;
+      }
+      else if (state.mode === 'lines') {
+        const { L, theta, phi } = state.line;
+        const fvLen = L * Math.cos(THREE.MathUtils.degToRad(phi));
+        const tvLen = L * Math.cos(THREE.MathUtils.degToRad(theta));
+        const dy = L * Math.sin(THREE.MathUtils.degToRad(theta));
+        const dz = L * Math.sin(THREE.MathUtils.degToRad(phi));
+        const svLen = Math.hypot(dy, dz);
+
+        constraintBadge.textContent = `θ + φ = ${theta + phi}° ≤ 90°`;
+        metricsGrid.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">True Length (L)</div><div class="text-sm font-bold text-amber-400">${L.toFixed(1)} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Front View (a'b')</div><div class="text-sm font-bold text-sky-400">${fvLen.toFixed(1)} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Top View (ab)</div><div class="text-sm font-bold text-emerald-400">${tvLen.toFixed(1)} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Side View (a''b'')</div><div class="text-sm font-bold text-purple-400">${svLen.toFixed(1)} mm</div></div>
+        `;
+        guideTitle.textContent = 'Line Projections Across VP, HP & PP';
+        guideBody.innerHTML = `When inclined to both HP (θ=${theta}°) and VP (φ=${phi}°), Front View foreshortens to <strong>L·cos(φ)</strong>, Top View foreshortens to <strong>L·cos(θ)</strong>, and Side View projects height <strong>Δy</strong> against depth <strong>Δz</strong>.`;
+      }
+      else if (state.mode === 'surfaces') {
+        const { shape, size, theta, phi } = state.surface;
+        constraintBadge.textContent = `Lamina: ${shape.toUpperCase()}`;
+        metricsGrid.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Lamina Shape</div><div class="text-xs font-bold text-amber-400 capitalize mt-0.5">${shape}</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Edge / Dia</div><div class="text-sm font-bold text-slate-200">${size} mm</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Tilt to HP (θ)</div><div class="text-sm font-bold text-sky-400">${theta}°</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Turn to VP (φ)</div><div class="text-sm font-bold text-emerald-400">${phi}°</div></div>
+        `;
+        guideTitle.textContent = 'Projection of Plane Surfaces (Lamina)';
+        guideBody.innerHTML = `When θ=0° and φ=0°, the lamina is parallel to HP and shows its <strong>True Shape</strong> in Top View (HP) while appearing as a straight line in Front View (VP) and Profile View (PP).`;
+      }
+      else if (state.mode === 'solids') {
+        const { shape, base, height, theta, phi } = state.solid;
+        constraintBadge.textContent = 'Visible & Hidden Edges';
+        metricsGrid.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Solid Type</div><div class="text-xs font-bold text-amber-400 uppercase mt-0.5">${shape.replace('_', ' ')}</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Base / Axis</div><div class="text-xs font-bold text-slate-200 mt-0.5">${base} × ${shape === 'cube' ? base : height}</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Axis Tilt (θ)</div><div class="text-sm font-bold text-sky-400">${theta}°</div></div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-2"><div class="text-[10px] text-slate-400">Axis Turn (φ)</div><div class="text-sm font-bold text-emerald-400">${phi}°</div></div>
+        `;
+        guideTitle.textContent = 'Projection of Solids (Hidden Line Convention)';
+        guideBody.innerHTML = `Edges bordering visible faces are drawn as <strong>continuous thick lines</strong>, while rear edges occluded by the solid body are automatically drawn as <strong>dashed hidden lines</strong> in FV, TV, and Side View.`;
+      }
+    }
+
+    function updateAll() {
+      rebuildPlanesAndScene3D();
+      draw2DSheet();
+      updateMetricsAndGuide();
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS (MODE TABS, LHSV/RHSV, UNFOLDING, MOBILE TABS)
+    // =========================================================================
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(b => {
+          b.className = b.dataset.mode === state.mode
+            ? 'mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-600 text-white shadow-sm flex items-center justify-center gap-1.5'
+            : 'mode-tab px-2.5 sm:px-4 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5';
+        });
+        renderModeControls();
+        updateAll();
+      });
+    });
+
+    // LHSV vs RHSV Switcher
+    const btnLHSV = document.getElementById('btnLHSV');
+    const btnRHSV = document.getElementById('btnRHSV');
+
+    function setSideView(sv) {
+      state.sideView = sv;
+      const isLHSV = sv === 'LHSV';
+      btnLHSV.className = isLHSV
+        ? 'px-2 py-1 rounded-md bg-purple-600 text-white font-semibold transition'
+        : 'px-2 py-1 rounded-md text-slate-400 hover:text-slate-200 transition';
+      btnRHSV.className = !isLHSV
+        ? 'px-2 py-1 rounded-md bg-purple-600 text-white font-semibold transition'
+        : 'px-2 py-1 rounded-md text-slate-400 hover:text-slate-200 transition';
+
+      orbit.theta = isLHSV ? -0.58 : 0.58;
+      orbit.target.set(isLHSV ? -25 : 25, 25, 25);
+      updateCameraFromOrbit();
+      renderProblemSentence();
+      updateAll();
+    }
+
+    btnLHSV.addEventListener('click', () => setSideView('LHSV'));
+    btnRHSV.addEventListener('click', () => setSideView('RHSV'));
+
+    // Unfold Slider & Animation Button
+    const unfoldSlider = document.getElementById('unfoldSlider');
+    const playUnfoldBtn = document.getElementById('playUnfoldBtn');
+    const playBtnLabel = document.getElementById('playBtnLabel');
+    const playIcon = document.getElementById('playIcon');
+
+    function syncPlayBtn() {
+      if (state.isAnimating) {
+        playBtnLabel.textContent = 'Pause';
+        playIcon.innerHTML = '<path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zm7 0a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/>';
+      } else {
+        playBtnLabel.textContent = state.unfoldDeg >= 89 ? 'Fold 2D → 3D' : 'Unfold 3D → 2D';
+        playIcon.innerHTML = '<path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/>';
+      }
+    }
+
+    unfoldSlider.addEventListener('input', (e) => {
+      state.isAnimating = false;
+      syncPlayBtn();
+      state.unfoldDeg = Number(e.target.value);
+      updateAll();
+    });
+
+    playUnfoldBtn.addEventListener('click', () => {
+      if (!state.isAnimating) {
+        state.animDir = state.unfoldDeg >= 89 ? -1 : 1;
+        state.isAnimating = true;
+      } else {
+        state.isAnimating = false;
+      }
+      syncPlayBtn();
+    });
+
+    // Display Toggles
+    document.getElementById('toggleDimensions').addEventListener('change', (e) => {
+      state.showDimensions = e.target.checked;
+      draw2DSheet();
+    });
+    document.getElementById('toggleScale').addEventListener('change', (e) => {
+      state.showScale = e.target.checked;
+      draw2DSheet();
+    });
+    document.getElementById('toggleMiter').addEventListener('change', (e) => {
+      state.showMiterAndRays = e.target.checked;
+      updateAll();
+    });
+    document.getElementById('toggleHidden').addEventListener('change', (e) => {
+      state.showHiddenEdges = e.target.checked;
+      updateAll();
+    });
+    document.getElementById('toggleStage1').addEventListener('change', (e) => {
+      state.showStage1 = e.target.checked;
+      draw2DSheet();
+    });
+    document.getElementById('toggleCamFollow').addEventListener('change', (e) => {
+      state.camFollowUnfold = e.target.checked;
+    });
+    document.getElementById('toggleNomenBtn').addEventListener('click', () => {
+      const banner = document.getElementById('nomenclatureBanner');
+      banner.classList.toggle('hidden');
+    });
+
+    // Mobile Viewport Switcher (Split / 3D View / 2D Sheet / Problem & Controls)
+    const panel3D = document.getElementById('panel3D');
+    const panel2D = document.getElementById('panel2D');
+    const bottomControlsGrid = document.getElementById('bottomControlsGrid');
+    document.querySelectorAll('.mob-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.mobview;
+        document.querySelectorAll('.mob-view-btn').forEach(b => {
+          b.className = b.dataset.mobview === v
+            ? 'mob-view-btn py-1.5 rounded-lg bg-slate-800 text-sky-400 font-semibold'
+            : 'mob-view-btn py-1.5 rounded-lg text-slate-400';
+        });
+        if (v === 'split') {
+          panel3D.classList.remove('hidden');
+          panel2D.classList.remove('hidden');
+          bottomControlsGrid.classList.remove('hidden');
+        } else if (v === '3d') {
+          panel3D.classList.remove('hidden');
+          panel2D.classList.add('hidden');
+          bottomControlsGrid.classList.remove('hidden');
+        } else if (v === '2d') {
+          panel3D.classList.add('hidden');
+          panel2D.classList.remove('hidden');
+          bottomControlsGrid.classList.remove('hidden');
+        } else if (v === 'controls') {
+          panel3D.classList.add('hidden');
+          panel2D.classList.add('hidden');
+          bottomControlsGrid.classList.remove('hidden');
+        }
+        handleResize();
+      });
+    });
+
+    // =========================================================================
+    // 8. RESIZE & ANIMATION LOOP
+    // =========================================================================
+    function handleResize() {
+      const w3 = threeContainer.clientWidth;
+      const h3 = threeContainer.clientHeight;
+      if (w3 > 0 && h3 > 0) {
+        camera.aspect = w3 / h3;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w3, h3);
+      }
+      resize2DCanvas();
+    }
+
+    window.addEventListener('resize', handleResize);
+
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (state.isAnimating) {
+        state.unfoldDeg += state.animDir * 40 * dt;
+        if (state.unfoldDeg >= 90) {
+          state.unfoldDeg = 90;
+          state.isAnimating = false;
+          syncPlayBtn();
+        } else if (state.unfoldDeg <= 0) {
+          state.unfoldDeg = 0;
+          state.isAnimating = false;
+          syncPlayBtn();
+        }
+        unfoldSlider.value = state.unfoldDeg;
+
+        // Smoothly glide camera to look straight at VP (2D sheet orientation) as unfold reaches 90°
+        if (state.camFollowUnfold && !orbit.isDragging) {
+          const isLHSV = state.sideView === 'LHSV';
+          const t = state.unfoldDeg / 90;
+          const isoTheta = isLHSV ? -0.58 : 0.58;
+          const frontTheta = 0;
+          const isoPhi = 1.06;
+          const frontPhi = Math.PI / 2 - 0.01;
+
+          orbit.theta = isoTheta + (frontTheta - isoTheta) * t;
+          orbit.phi = isoPhi + (frontPhi - isoPhi) * t;
+          orbit.target.set(
+            (isLHSV ? -25 : 25) * (1 - t) + (isLHSV ? -15 : 15) * t,
+            25 * (1 - t),
+            25 * (1 - t)
+          );
+          updateCameraFromOrbit();
+        }
+
+        updateAll();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      updateCameraFromOrbit();
+      renderModeControls();
+      handleResize();
+      updateAll();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
